@@ -59,9 +59,8 @@ Severity mapping per category:
 The renderer (references/output-renderer.md) lifts patched findings to
 the headline section despite their low severity.
 
-A scan file that exists but is not valid mix_audit JSON (truncated,
-empty, an error object) exits 3 with no findings written. A missing
-file is treated as an empty scan.
+Missing or unreadable scan files are infrastructure failures (exit 3).
+Use --no-old-lock instead of --old only when the base had no lockfile.
 
 Usage:
     python3 diff_cves.py \\
@@ -131,20 +130,14 @@ def _exposure_days(disclosed_at: str | None) -> int | None:
 
 
 class ScanUnreadable(Exception):
-    """A mix_audit scan file exists but holds no usable result."""
+    """An expected mix_audit scan has no usable result."""
 
 
-def _load_vulns(path: Path | None) -> list[dict[str, Any]]:
-    # A missing file means "no scan for this side" (e.g. a new project with
-    # no OLD lock): every NEW CVE is then `introduced`. A file that exists
-    # but can't be read is a failed scan, not an empty one; treating it as
-    # [] would turn every OLD CVE into `patched` (a false green).
-    if path is None or not path.exists():
-        return []
+def _load_vulns(path: Path) -> list[dict[str, Any]]:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as e:
-        raise ScanUnreadable(f"invalid JSON in {path}: {e}") from e
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as e:
+        raise ScanUnreadable(f"cannot read {path}: {e}") from e
     if isinstance(data, list):
         return data  # already a list of vulns
     vulns = data.get("vulnerabilities") if isinstance(data, dict) else None
@@ -262,7 +255,9 @@ def write_ndjson(path: Path, rows: Iterable[dict[str, Any]]) -> int:
 
 def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(description="CVE set difference for deps-audit")
-    p.add_argument("--old", required=True, help="cves_old.json from mix_audit")
+    baseline = p.add_mutually_exclusive_group(required=True)
+    baseline.add_argument("--old", type=Path, help="cves_old.json from mix_audit")
+    baseline.add_argument("--no-old-lock", action="store_true", help="the base had no mix.lock")
     p.add_argument("--new", required=True, help="cves_new.json from mix_audit")
     p.add_argument("--out", default="diff_cves.jsonl", help="NDJSON output path")
     p.add_argument(
@@ -273,7 +268,7 @@ def main(argv: list[str]) -> int:
     args = p.parse_args(argv)
 
     try:
-        old = _load_vulns(Path(args.old))
+        old = [] if args.no_old_lock else _load_vulns(args.old)
         new = _load_vulns(Path(args.new))
     except ScanUnreadable as e:
         # Exit 3 = audit infrastructure failed (output-renderer.md rubric).

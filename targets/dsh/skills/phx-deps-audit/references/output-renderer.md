@@ -292,7 +292,7 @@ CI/pre-commit hooks that should only chime on findings.
 | All packages clean | 0 |
 | Some WARNs, no BLOCKs | 0 |
 | Any BLOCK finding | 2 |
-| Audit infrastructure failed (missing tools, bad network) | 3 |
+| Audit infrastructure failed (required tool unavailable, expected scan missing or unreadable) | 3 |
 
 Exit `2` is the conventional CC plugin convention for "findings present,
 human review needed." Exit `3` separates "you can't trust this audit" from

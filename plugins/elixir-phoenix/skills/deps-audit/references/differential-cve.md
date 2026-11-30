@@ -106,32 +106,39 @@ If neither is present, the entry is skipped (can't deduplicate).
 
 ## Caller flow
 
-Invoked by the audit driver after `mix_audit_run` (Step 4 of SKILL.md
-Execution Flow):
+Run this Step 4 function body from the Mix project with a fresh `AUDIT_TMPDIR`.
+Set `DIFF_CVES_SCRIPT` to the absolute path of [the bundled script](../scripts/diff_cves.py), resolving the link relative to this reference.
 
 ```bash
-# All artifacts live under ${AUDIT_TMPDIR} (per-run tmpdir established
-# by the driver — see references/audit-tmpdir.md). The driver's
-# `trap "rm -rf ${AUDIT_TMPDIR}" EXIT` removes everything on exit.
+local tasks base lock_entry baseline
+tasks=$(mix help --names) || return 3
+if ! grep -Fxq 'deps.audit' <<< "$tasks"; then
+  echo 'CVE scan skipped: mix_audit not installed' >&2
+  _mix_audit_warn_cve_corpus_overlap >&2 || true
+  return 0
+fi
+[[ -f mix.lock && -r mix.lock ]] || { echo 'Cannot read working mix.lock' >&2; return 3; }
+base=$(git rev-parse --verify --end-of-options "${BASE_REF:-HEAD}^{tree}") || return 3
+lock_entry=$(git ls-tree "$base" -- mix.lock) || return 3
+if [[ -n "$lock_entry" ]]; then
+  git show "${base}:./mix.lock" > "${AUDIT_TMPDIR}/lock.old" || return 3
+  OLD_LOCK_FILE="${AUDIT_TMPDIR}/lock.old" NEW_LOCK_FILE=mix.lock mix_audit_diff || return 3
+  baseline=(--old "${AUDIT_TMPDIR}/cves_old.json")
+else
+  # No lock in the base tree. Exit 1 can mean a scan with findings.
+  LOCK_FILE=mix.lock MIX_AUDIT_OUT="${AUDIT_TMPDIR}/cves_new.json" mix_audit_run || [[ $? == 1 ]] || return 3
+  baseline=(--no-old-lock)
+fi
 
-# 1. Resolve OLD lock (Mode B: HEAD; Mode C: --base ref).
-git show "${BASE_REF:-HEAD}:mix.lock" > "${AUDIT_TMPDIR}/lock.old"
-
-# 2. Run mix_audit against both states (emits cves_old.json + cves_new.json).
-OLD_LOCK_FILE="${AUDIT_TMPDIR}/lock.old" \
-NEW_LOCK_FILE=mix.lock \
-  mix_audit_diff
-
-# 3. Compute diff.
-python3 scripts/diff_cves.py \
-  --old "${AUDIT_TMPDIR}/cves_old.json" \
+python3 "${DIFF_CVES_SCRIPT}" \
+  "${baseline[@]}" \
   --new "${AUDIT_TMPDIR}/cves_new.json" \
   --out "${AUDIT_TMPDIR}/diff_cves.jsonl" \
-  --summary
-
-# 4. Renderer reads diff_cves.jsonl, prepends the headline section
-#    when any patched/introduced/still_exposed findings exist.
+  --summary || return 3
 ```
+
+Render a diff only when this step produced `diff_cves.jsonl`. For a skipped scan, show the reason and continue the other checks.
+On exit 3 report incomplete CVE coverage and leave `audit_passed` false.
 
 ## Disabling
 
@@ -143,12 +150,12 @@ maps to setting `DIFFERENTIAL=0` in the driver.
 
 | Failure | Behavior |
 |---------|----------|
-| OLD lock not in git (new project) | Skip diff; treat all NEW CVEs as `introduced` |
+| Verified base tree has no `mix.lock` | `--no-old-lock`; treat NEW CVEs as `introduced` |
+| No base tree (including a repository with no commits) | Exit 3; cannot verify the baseline |
 | `mix_audit` not installed | Skip diff entirely (warn) |
 | Tmpdir copy fails (no disk) | Surface error; DO NOT fall back to mutating real lock |
 | GHSA cache stale | Emit freshness WARN; continue (results may miss new disclosures) |
-| OLD lock parse error | Skip diff; emit WARN |
-| `cves_old.json` / `cves_new.json` not valid mix_audit JSON (scan crashed, truncated, error object) | `diff_cves.py` exits 3, writes no findings; report the CVE diff as failed, never as "patched" |
+| Expected scan file missing, unreadable, truncated, or lacking a vulnerability list | Exit 3; no CVE diff or "patched" headline |
 
 ## Related
 

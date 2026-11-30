@@ -25,7 +25,7 @@ CRITICAL_OLD = {
 
 
 def _run(
-    tmp_path: Path, old: str | None, new: str | None
+    tmp_path: Path, old: str | None, new: str | None, *, no_old_lock: bool = False
 ) -> tuple[subprocess.CompletedProcess, list[dict]]:
     old_path = tmp_path / "cves_old.json"
     new_path = tmp_path / "cves_new.json"
@@ -38,8 +38,7 @@ def _run(
         [
             sys.executable,
             str(DIFF_CVES),
-            "--old",
-            str(old_path),
+            *(["--no-old-lock"] if no_old_lock else ["--old", str(old_path)]),
             "--new",
             str(new_path),
             "--out",
@@ -97,7 +96,19 @@ def test_clean_new_scan_still_reports_patched(tmp_path: Path) -> None:
     assert [r["category"] for r in rows] == ["patched"]
 
 
-def test_missing_old_scan_treats_new_cves_as_introduced(tmp_path: Path) -> None:
+def test_missing_new_scan_does_not_mark_old_cves_patched(tmp_path: Path) -> None:
+    result, rows = _run(tmp_path, json.dumps(CRITICAL_OLD), None)
+    assert result.returncode == 3, result.stderr
+    assert rows == []
+
+
+def test_missing_old_scan_is_not_a_new_project(tmp_path: Path) -> None:
     result, rows = _run(tmp_path, None, json.dumps(CRITICAL_OLD))
+    assert result.returncode == 3, result.stderr
+    assert rows == []
+
+
+def test_new_project_treats_new_cves_as_introduced(tmp_path: Path) -> None:
+    result, rows = _run(tmp_path, None, json.dumps(CRITICAL_OLD), no_old_lock=True)
     assert result.returncode == 0, result.stderr
     assert [(r["category"], r["severity"]) for r in rows] == [("introduced", "block")]

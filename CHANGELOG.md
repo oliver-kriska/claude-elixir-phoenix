@@ -13,6 +13,8 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `/phx:deps-audit` no longer reports an advisory as patched when an expected CVE scan is missing or unreadable. A project with no prior lockfile can still report newly introduced advisories.
+
 ## [3.2.2] - 2026-11-02
 
 Patch: the deps-audit gate now judges `mix setup`, other dep-fetching aliases and
