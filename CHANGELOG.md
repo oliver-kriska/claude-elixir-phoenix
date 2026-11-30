@@ -13,6 +13,8 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The eval safety check now catches `raw(...)` and `|> raw` in skill examples. Its old patterns could never match Elixir code, so a skill teaching `raw/1` on content passed (#165, thanks @divya0795).
+
 ## [3.2.3] - 2026-11-30
 
 Patch: `/phx:deps-audit` no longer reports a CVE as patched when a scan is missing or unreadable; dev and CI dependencies updated.
