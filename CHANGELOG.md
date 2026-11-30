@@ -11,6 +11,14 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+### Fixed
+
+## [3.2.3] - 2026-11-30
+
+Patch: `/phx:deps-audit` no longer reports a CVE as patched when a scan is missing or unreadable; dev and CI dependencies updated.
+
+### Changed
+
 - Updated the Markdown linter to 0.50.1 and its CI jobs to Node 24, raised the pytest and PyYAML minimums to 9.2.0 and 6.0.4, and updated the pinned `setup-python` and `create-pull-request` actions.
 
 ### Fixed
