@@ -11,6 +11,8 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Pinned the Markdown linter's transitive `katex` to `^0.18.2` with an npm override. Its own dependency range stops at 0.16, which has a prototype-pollution advisory. Dev-only: nothing shipped changes.
+
 ### Fixed
 
 - The eval safety check now catches `raw(...)` and `|> raw` in skill examples. Its old patterns could never match Elixir code, so a skill teaching `raw/1` on content passed (#165, thanks @divya0795).
