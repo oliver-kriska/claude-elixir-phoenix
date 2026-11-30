@@ -11,6 +11,8 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Updated the Markdown linter to 0.50.1 and its CI jobs to Node 24, raised the pytest and PyYAML minimums to 9.2.0 and 6.0.4, and updated the pinned `setup-python` and `create-pull-request` actions.
+
 ### Fixed
 
 - `/phx:deps-audit` no longer reports an advisory as patched when an expected CVE scan is missing or unreadable. A project with no prior lockfile can still report newly introduced advisories.
