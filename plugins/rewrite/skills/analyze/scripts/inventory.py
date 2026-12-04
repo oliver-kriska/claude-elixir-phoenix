@@ -1772,7 +1772,13 @@ def main(argv=None):
     for out, content in ((args.json_out, json.dumps(inv, indent=2) + "\n"), (args.md_out, md)):
         if out:
             os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
-            with open(out, "w", encoding="utf-8") as fh:
+            # A symlink planted at the output path would redirect the write.
+            try:
+                fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0), 0o644)
+            except OSError as exc:
+                print(f"error: cannot write {out}: {exc}", file=sys.stderr)
+                return 2
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
                 fh.write(content)
     sys.stdout.write(md)
     return 0

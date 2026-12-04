@@ -67,6 +67,7 @@ interface CheckState {
 interface ReviewThreadState {
   id: string
   author: string
+  trusted: boolean
   body: string
   path: string
   line: number | null
@@ -171,7 +172,8 @@ query($owner: String!, $name: String!, $number: Int!, $cursor: String) {
               body
               createdAt
               updatedAt
-              author { login }
+              authorAssociation
+              author { login __typename }
             }
           }
         }
@@ -417,6 +419,7 @@ async function fetchReviewState(repo: string, pr: number): Promise<ReviewState> 
       unresolved.push({
         id: String(node.id),
         author: String(latest.author?.login ?? 'unknown'),
+        trusted: trustedAuthor(latest),
         body: clip(latest.body, 240),
         path: String(node.path ?? ''),
         line: typeof node.line === 'number' ? node.line : null,
@@ -575,6 +578,21 @@ function excludedLine(checks: CheckState[]): string {
     .join(', ')}.`
 }
 
+// Anyone can comment on a public PR, and these lines reach a thread that may
+// edit and push. Only people with write-level standing on the repo, and
+// installed apps (review bots), get their text quoted.
+const trustedAssociations = new Set(['OWNER', 'MEMBER', 'COLLABORATOR'])
+
+function trustedAuthor(comment: any): boolean {
+  return trustedAssociations.has(String(comment?.authorAssociation ?? '')) ||
+    comment?.author?.__typename === 'Bot'
+}
+
+function threadBody(thread: ReviewThreadState): string {
+  if (!thread.trusted) return '(comment from outside the repo; text withheld, open the link and judge it yourself)'
+  return thread.body || '(no body)'
+}
+
 function reviewLines(threads: ReviewThreadState[]): string[] {
   if (threads.length === 0) return ['Unresolved actionable review threads: 0.']
   return [
@@ -582,7 +600,7 @@ function reviewLines(threads: ReviewThreadState[]): string[] {
     ...threads.slice(0, 12).map((thread) =>
       `- ${thread.author} at ${thread.path}${thread.line ? `:${thread.line}` : ''}${
         thread.outdated ? ' (outdated)' : ''
-      }: ${thread.body || '(no body)'}${thread.url ? ` — ${thread.url}` : ''}`,
+      }: ${threadBody(thread)}${thread.url ? ` — ${thread.url}` : ''}`,
     ),
     ...(threads.length > 12 ? [`- …and ${threads.length - 12} more.`] : []),
   ]

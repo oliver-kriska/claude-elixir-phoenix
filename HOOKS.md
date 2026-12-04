@@ -100,7 +100,7 @@ Claude to stop retrying — the Critic→Refiner pattern from AutoHarness
 | Hook | Fires on | Does |
 |---|---|---|
 | `block-dangerous-ops` | every `Bash` | Denies `mix ecto.reset/drop`, force push, non-build `MIX_ENV=prod` tasks, BEAM pattern kills; reads the scripts a command runs |
-| `deps-audit-gate` | mix commands that fetch deps: `deps.*`, `igniter.install`, aliases such as `mix setup` | Tiered supply-chain gate (cache hit <200 ms, fast rules <2 s); warns Claude when `deps.update` moves a branch-pinned git dep |
+| `deps-audit-gate` | mix commands that fetch deps: `deps.*`, `igniter.install`, `mix do` chains, aliases such as `mix setup` | Tiered supply-chain gate (cache hit <200 ms, fast rules <2 s); warns Claude when `deps.update` moves a branch-pinned git dep |
 | `freeze-gate` | `Edit`/`Write`/`NotebookEdit` | Enforces `/phx:freeze` edit-scope locks |
 
 ### `PostToolUse` — advises after the edit

@@ -28,6 +28,8 @@ def copy_skill_subtrees(
     for skill in skills:
         target_skill = output_dir / skill.target_name
         for source_file in sorted(skill.source_dir.rglob("*")):
+            if source_file.is_symlink():
+                raise ValueError(f"refusing to project symlink {source_file}")
             if source_file.is_dir() or source_file.name in ignored_files:
                 continue
 

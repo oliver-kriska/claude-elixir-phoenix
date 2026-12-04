@@ -286,8 +286,12 @@ first command in every generated Phoenix README — fetched a new git dep with n
 check. Now `hooks.json` fires the script on `Bash(*mix *)`, and the script
 decides: the three `deps.*` tasks, `igniter.install`, and any alias in
 `mix.exs` whose task list reaches one of them (comments stripped, up to three
-alias levels). Every other mix command exits at the first check, silently. The
-`if` can't be narrower, because only `mix.exs` says what an alias runs.
+alias levels). `mix do deps.get, compile` (or `+`-separated) is split and
+each part judged the same way. Every other mix command exits at the first
+check, silently. The `if` can't be narrower, because only `mix.exs` says what
+an alias runs. Rule 5 reads a dep tuple written `{ :name, ... }` (space after
+the brace) the same as `{:name, ...}`; before v3.2.4 the spaced form slipped
+past it.
 
 `mix igniter.install` adds the dep itself, so `mix.exs` has nothing new when
 the hook runs. For `name@github:org/repo` (also `@git:`, `@path:`) arguments,

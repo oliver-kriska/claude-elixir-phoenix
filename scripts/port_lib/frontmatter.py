@@ -42,6 +42,14 @@ _UniqueKeyLoader.add_constructor(
 )
 
 
+def _load_unique(text: str) -> object:
+    loader = _UniqueKeyLoader(text)
+    try:
+        return loader.get_single_data()
+    finally:
+        loader.dispose()
+
+
 @dataclass
 class Frontmatter:
     data: dict
@@ -79,7 +87,7 @@ def parse(text: str, source: str | None = None) -> Frontmatter:
     yaml_block = "".join(lines[1:end_idx])
     body = "".join(lines[end_idx + 1 :])
     try:
-        data = yaml.load(yaml_block, Loader=_UniqueKeyLoader)
+        data = _load_unique(yaml_block)
     except yaml.YAMLError as exc:
         raise ValueError(f"{prefix}invalid YAML frontmatter — {exc}") from exc
     if data is None:

@@ -51,6 +51,7 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -64,7 +65,7 @@ ENV_NAME_RE = re.compile(r"^(DATABASE_URL|MIX_ENV|PORT|PHX_HOST|PHX_SERVER|SECRE
 EXUNIT_RE = re.compile(r"((?:\d+ doctests?, )?(?:\d+ propert(?:y|ies), )?\d+ tests?, \d+ failures?"
                        r"(?:, \d+ invalid)?(?:, \d+ excluded)?(?:, \d+ skipped)?)")
 ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
-STOP_GRACE = 20
+STOP_GRACE = float(os.environ.get("EVIDENCE_STOP_GRACE", "20"))
 
 
 class EvidenceError(Exception):
@@ -285,21 +286,48 @@ def write_port(ev, port):
         json.dump(port, fh, indent=2)
 
 
-def stop_group(pid):
+def group_alive(pgid, proc=None):
+    # A release script is usually a shell wrapper around the BEAM, so the group
+    # leader can exit while the VM it started is still up. Reap our own child
+    # first: a zombie leader keeps the group visible.
+    if proc is not None:
+        proc.poll()
+    try:
+        os.killpg(pgid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def stop_group(pid, proc=None):
     try:
         os.killpg(pid, signal.SIGTERM)
     except ProcessLookupError:
         return "already gone"
     deadline = time.monotonic() + STOP_GRACE
     while time.monotonic() < deadline:
-        if not alive(pid):
+        if not group_alive(pid, proc):
             return "stopped"
         time.sleep(0.25)
     try:
         os.killpg(pid, signal.SIGKILL)
     except ProcessLookupError:
         return "stopped"
-    return f"killed after {STOP_GRACE} s"
+    deadline = time.monotonic() + 5
+    while group_alive(pid, proc):
+        if time.monotonic() >= deadline:
+            raise EvidenceError(f"process group {pid} still has members after SIGKILL; check it by hand")
+        time.sleep(0.1)
+    return f"killed after {STOP_GRACE:g} s"
+
+
+def check_ready_url(url):
+    # Readiness probes the port this run started, nothing else.
+    parts = urllib.parse.urlparse(url)
+    if parts.scheme not in ("http", "https") or parts.hostname not in ("localhost", "127.0.0.1", "::1"):
+        raise EvidenceError(f"--ready-url must be an http(s) URL on localhost, 127.0.0.1 or ::1: {url}")
 
 
 def ready(url):
@@ -318,6 +346,8 @@ def port_start(args):
     old = read_port(ev)
     if old and not old.get("stopped_at") and alive(old["pid"]):
         raise EvidenceError(f"a port from this run is still up (pid {old['pid']}): `evidence.py port stop {args.slice}`")
+    if args.ready_url:
+        check_ready_url(args.ready_url)
     release = os.path.abspath(args.release)
     if not os.access(release, os.X_OK):
         raise EvidenceError(f"not an executable release script: {args.release}")
@@ -343,7 +373,7 @@ def port_start(args):
             print(f"port up: pid {proc.pid} (own process group, RELEASE_DISTRIBUTION=none), log {log}")
             return 0
         time.sleep(0.5)
-    result = stop_group(proc.pid)
+    result = stop_group(proc.pid, proc)
     port["stopped_at"] = iso(now())
     write_port(ev, port)
     print(f"port not ready after {args.timeout} s ({result}); see {log}", file=sys.stderr)
@@ -356,9 +386,9 @@ def port_stop(args):
     if not port:
         raise EvidenceError(f"no port.json in {ev}: nothing this run started")
     pid = port["pid"]
-    if port.get("stopped_at") or not alive(pid):
+    if not group_alive(pid):
         result = "already stopped"
-    elif not ours(pid, port["release"]):
+    elif alive(pid) and not ours(pid, port["release"]):
         raise EvidenceError(f"pid {pid} is no longer the release this run started; stopped nothing, check it by hand")
     else:
         result = stop_group(pid)
