@@ -1,6 +1,6 @@
 {
   "name": "pi-elixir-phoenix",
-  "version": "3.2.2",
+  "version": "3.2.3",
   "private": true,
   "description": "Generated Elixir, Phoenix, LiveView, Ecto, Oban, testing, and security skills for Pi",
   "keywords": [
@@ -27,7 +27,7 @@
   },
   "devDependencies": {
     "husky": "^9.0.0",
-    "markdownlint-cli": "^0.49.1",
+    "markdownlint-cli": "^0.50.1",
     "tsx": "^4.23.15"
   },
   "repository": {
@@ -38,7 +38,8 @@
   "license": "MIT",
   "overrides": {
     "markdownlint-cli": {
-      "js-yaml": "^5.4.1"
+      "js-yaml": "^5.4.1",
+      "katex": "^0.18.2"
     }
   }
 }

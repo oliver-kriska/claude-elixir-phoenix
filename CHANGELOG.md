@@ -11,14 +11,31 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- `block-dangerous-ops` lets Claude drop a partitioned test database:
+- Pinned the Markdown linter's transitive `katex` to `^0.18.2` with an npm override. Its own dependency range stops at 0.16, which has a prototype-pollution advisory. Dev-only: nothing shipped changes.
+- `block-dangerous-ops` asks you before Claude drops a partitioned test database:
   `MIX_ENV=test MIX_TEST_PARTITION=<suffix> mix ecto.drop`, run as the whole
-  command, when `config/test.exs` reads `MIX_TEST_PARTITION`. Each partition
-  suffix creates a database that nothing else removes. Every other
-  `ecto.drop`/`ecto.reset` is still denied, as is this one in a project whose
-  test config ignores the suffix (the drop would hit the shared test database).
+  command, when every `database:` in `config/test.exs` reads
+  `MIX_TEST_PARTITION`. Each partition suffix creates a database that nothing
+  else removes. The hook returns a permission prompt instead of a deny, so a
+  person confirms whose database it is; under `bypassPermissions` or
+  `dontAsk` it still denies. Every other `ecto.drop`/`ecto.reset` is still
+  denied (#164, thanks @grahac).
 
 ### Fixed
+
+- The eval safety check now catches `raw(...)` and `|> raw` in skill examples. Its old patterns could never match Elixir code, so a skill teaching `raw/1` on content passed (#165, thanks @divya0795).
+
+## [3.2.3] - 2026-11-30
+
+Patch: `/phx:deps-audit` no longer reports a CVE as patched when a scan is missing or unreadable; dev and CI dependencies updated.
+
+### Changed
+
+- Updated the Markdown linter to 0.50.1 and its CI jobs to Node 24, raised the pytest and PyYAML minimums to 9.2.0 and 6.0.4, and updated the pinned `setup-python` and `create-pull-request` actions.
+
+### Fixed
+
+- `/phx:deps-audit` no longer reports an advisory as patched when an expected CVE scan is missing or unreadable. A project with no prior lockfile can still report newly introduced advisories.
 
 ## [3.2.2] - 2026-11-02
 

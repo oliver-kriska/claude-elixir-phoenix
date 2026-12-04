@@ -59,6 +59,9 @@ Severity mapping per category:
 The renderer (references/output-renderer.md) lifts patched findings to
 the headline section despite their low severity.
 
+Missing or unreadable scan files are infrastructure failures (exit 3).
+Use --no-old-lock instead of --old only when the base had no lockfile.
+
 Usage:
     python3 diff_cves.py \\
       --old cves_old.json \\
@@ -126,17 +129,21 @@ def _exposure_days(disclosed_at: str | None) -> int | None:
     return max(delta.days, 0)
 
 
-def _load_vulns(path: Path | None) -> list[dict[str, Any]]:
-    if path is None or not path.exists():
-        return []
+class ScanUnreadable(Exception):
+    """An expected mix_audit scan has no usable result."""
+
+
+def _load_vulns(path: Path) -> list[dict[str, Any]]:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as e:
-        print(f"diff_cves: invalid JSON in {path}: {e}", file=sys.stderr)
-        return []
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as e:
+        raise ScanUnreadable(f"cannot read {path}: {e}") from e
     if isinstance(data, list):
         return data  # already a list of vulns
-    return data.get("vulnerabilities", []) or []
+    vulns = data.get("vulnerabilities") if isinstance(data, dict) else None
+    if not isinstance(vulns, list):
+        raise ScanUnreadable(f"no 'vulnerabilities' list in {path}")
+    return vulns
 
 
 def _build_finding(
@@ -248,7 +255,9 @@ def write_ndjson(path: Path, rows: Iterable[dict[str, Any]]) -> int:
 
 def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(description="CVE set difference for deps-audit")
-    p.add_argument("--old", required=True, help="cves_old.json from mix_audit")
+    baseline = p.add_mutually_exclusive_group(required=True)
+    baseline.add_argument("--old", type=Path, help="cves_old.json from mix_audit")
+    baseline.add_argument("--no-old-lock", action="store_true", help="the base had no mix.lock")
     p.add_argument("--new", required=True, help="cves_new.json from mix_audit")
     p.add_argument("--out", default="diff_cves.jsonl", help="NDJSON output path")
     p.add_argument(
@@ -258,8 +267,13 @@ def main(argv: list[str]) -> int:
     )
     args = p.parse_args(argv)
 
-    old = _load_vulns(Path(args.old))
-    new = _load_vulns(Path(args.new))
+    try:
+        old = [] if args.no_old_lock else _load_vulns(args.old)
+        new = _load_vulns(Path(args.new))
+    except ScanUnreadable as e:
+        # Exit 3 = audit infrastructure failed (output-renderer.md rubric).
+        print(f"diff_cves: {e}; CVE diff not computed", file=sys.stderr)
+        return 3
     findings = diff_cves(old, new)
     n = write_ndjson(Path(args.out), findings)
 

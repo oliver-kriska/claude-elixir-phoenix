@@ -131,11 +131,13 @@ mix_audit_diff() {
   local new_lock="${NEW_LOCK_FILE:-mix.lock}"
   : "${AUDIT_TMPDIR:?AUDIT_TMPDIR not set — driver must establish per-run tmpdir first}"
 
+  # mix_audit exits 1 for a completed scan with findings. The diff reader
+  # must validate both reports; crashes can exit 1 without a report too.
   LOCK_FILE="${old_lock}" MIX_AUDIT_OUT="${AUDIT_TMPDIR}/cves_old.json" \
-    mix_audit_run
+    mix_audit_run || [[ $? == 1 ]] || return 3
 
   LOCK_FILE="${new_lock}" MIX_AUDIT_OUT="${AUDIT_TMPDIR}/cves_new.json" \
-    mix_audit_run
+    mix_audit_run || [[ $? == 1 ]] || return 3
 }
 
 # Internal: run mix deps.audit against an arbitrary mix.lock without

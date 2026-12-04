@@ -1,7 +1,7 @@
 {
   "name": "phx",
   "displayName": "Elixir/Phoenix",
-  "version": "3.2.2",
+  "version": "3.2.3",
   "description": "Elixir/Phoenix/LiveView development with specialist agents, Iron Laws, and Tidewave MCP integration",
   "keywords": ["elixir", "phoenix", "liveview", "ecto", "oban", "otp"],
   "author": {
