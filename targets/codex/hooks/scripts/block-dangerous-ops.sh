@@ -54,14 +54,79 @@ emit_block() {
 # (`mix do ecto.drop, ecto.create`), separator, `)`, or end-of-command —
 # preserving sibling tasks like `mix ecto.gen.migration`.
 # See ANCHOR NOTE below the force-push pattern for `^[[:space:](]*`.
+#
+# One case asks instead of denying: dropping a partitioned test database.
+# `mix test` creates one database per MIX_TEST_PARTITION suffix (Phoenix’s
+# config/test.exs appends the suffix to the database name), and nothing removes
+# them, so they pile up. The hook can’t tell whose partition a suffix is, so it
+# never allows the drop: it returns permissionDecision "ask" and the user
+# confirms. It asks only when all of these hold, and denies otherwise:
+#   - the whole command is `MIX_ENV=test MIX_TEST_PARTITION=<suffix> mix
+#     ecto.drop [--quiet]`, one line, nothing chained (`ecto.reset` never asks);
+#   - the session mode is one where "ask" shows a prompt (default, acceptEdits,
+#     auto, plan). Under bypassPermissions or dontAsk, or with no mode in the
+#     input, an "ask" might run unseen, so the drop is denied;
+#   - the host is Codex. The Codex build rewrites HOST, and its copy
+#     always denies, since Codex hooks are not documented to prompt on "ask";
+#   - config/test.exs in the directory the command runs in (hook input cwd)
+#     has at least one `database:` line and every uncommented one reads
+#     MIX_TEST_PARTITION. A bare ecto.drop drops every repo in :ecto_repos, so
+#     one repo without the suffix would lose the shared test database;
+#   - test.exs sets no `url:` and runtime.exs has no `config_env() == :test`
+#     branch, either of which could point the repo at another database.
+HOST="Codex"
+PARTITION_DROP='^[[:space:]]*MIX_ENV=test[[:space:]]+MIX_TEST_PARTITION=([A-Za-z0-9_-]+)[[:space:]]+mix[[:space:]]+ecto[.]drop([[:space:]]+--quiet)?[[:space:]]*$'
+PARTITION_DB='System[.]get_env[(]"MIX_TEST_PARTITION"[)]'
+partition_drop() {
+  local mode dir line db_lines=0
+  [[ $HOST == Claude* ]] || return 1
+  [[ "$COMMAND" != *$'\n'* && $COMMAND =~ $PARTITION_DROP ]] || return 1
+  PARTITION_SUFFIX=${BASH_REMATCH[1]}
+  mode=$(echo "$INPUT" | jq -r '.permission_mode // empty' 2>/dev/null)
+  case "$mode" in
+    default | acceptEdits | auto | plan) ;;
+    *) return 1 ;;
+  esac
+  dir=$(echo "$INPUT" | jq -r '.cwd // empty' 2>/dev/null)
+  [[ -n "$dir" ]] || dir=$proj
+  [[ -f "$dir/mix.exs" && -r "$dir/config/test.exs" ]] || return 1
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line=${line%%#[^{]*}
+    [[ $line =~ (^|[[:space:],])url: ]] && return 1
+    [[ $line =~ (^|[[:space:],])database: ]] || continue
+    [[ $line =~ $PARTITION_DB ]] || return 1
+    db_lines=$((db_lines + 1))
+    PARTITION_DB_LINE=${line#"${line%%[![:space:]]*}"}
+  done <"$dir/config/test.exs"
+  [[ $db_lines -gt 0 ]] || return 1
+  if [[ -f "$dir/config/runtime.exs" ]] &&
+    grep -v '^[[:space:]]*#' "$dir/config/runtime.exs" 2>/dev/null | grep -qE 'config_env[(][)][[:space:]]*==[[:space:]]*:test'; then
+    return 1
+  fi
+  PARTITION_DIR=$dir
+}
+
+# emit_ask REASON: a permission prompt for the user. The reason is shown to
+# them; Claude sees it only if a headless run turns the ask into a denial.
+emit_ask() {
+  jq -nc --arg reason "$1" \
+    '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: $reason}}'
+  exit 0
+}
+
 if [[ "$is_elixir" == 1 ]] && echo "$COMMAND" | grep -qE '(^[[:space:](]*|[;&|]+[[:space:]]*)(env[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*mix[[:space:]]+(do[[:space:]]+)?ecto\.(reset|drop)([[:space:];&|,)]|$)'; then
+  if partition_drop; then
+    emit_ask "elixir-phoenix: drop the test database for MIX_TEST_PARTITION=$PARTITION_SUFFIX in $PARTITION_DIR? config/test.exs names it with $PARTITION_DB_LINE. Any other worktree or session using the same suffix shares this database and loses it too. Allow only if this partition is yours."
+  fi
   emit_block \
-    "The user’s previous Bash call (‘mix ecto.reset’ / ‘mix ecto.drop’) was blocked by the elixir-phoenix plugin to prevent data loss. Prefer ‘mix ecto.rollback --step 1’ to undo the last migration, ‘mix ecto.migrate’ to apply pending ones, or author a corrective migration with ‘mix ecto.gen.migration NAME’. Do not retry the reset/drop unless the user explicitly asks again." \
+    "The user’s previous Bash call (‘mix ecto.reset’ / ‘mix ecto.drop’) was blocked by the elixir-phoenix plugin to prevent data loss. Prefer ‘mix ecto.rollback --step 1’ to undo the last migration, ‘mix ecto.migrate’ to apply pending ones, or author a corrective migration with ‘mix ecto.gen.migration NAME’. To remove a test partition database this session created, run ‘MIX_ENV=test MIX_TEST_PARTITION=<suffix> mix ecto.drop’ alone from the project directory: the user is asked to confirm it, when every database in config/test.exs reads MIX_TEST_PARTITION and the session is not in bypassPermissions or dontAsk mode. Do not retry the reset/drop unless the user explicitly asks again." \
     "BLOCKED: Destructive database operation detected." \
     "mix ecto.reset/drop will destroy all data. If intentional, run manually" \
     "outside Codex. Safer alternatives:" \
     "- mix ecto.rollback --step 1 (undo last migration)" \
-    "- mix ecto.migrate (apply pending migrations)"
+    "- mix ecto.migrate (apply pending migrations)" \
+    "- MIX_ENV=test MIX_TEST_PARTITION=<suffix> mix ecto.drop, run alone," \
+    "  asks the user to confirm dropping one test partition"
 fi
 
 # Global: force-push (intentionally not gated on mix.exs).

@@ -12,6 +12,14 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - Pinned the Markdown linter's transitive `katex` to `^0.18.2` with an npm override. Its own dependency range stops at 0.16, which has a prototype-pollution advisory. Dev-only: nothing shipped changes.
+- `block-dangerous-ops` asks you before Claude drops a partitioned test database:
+  `MIX_ENV=test MIX_TEST_PARTITION=<suffix> mix ecto.drop`, run as the whole
+  command, when every `database:` in `config/test.exs` reads
+  `MIX_TEST_PARTITION`. Each partition suffix creates a database that nothing
+  else removes. The hook returns a permission prompt instead of a deny, so a
+  person confirms whose database it is; under `bypassPermissions` or
+  `dontAsk` it still denies. Every other `ecto.drop`/`ecto.reset` is still
+  denied (#164, thanks @grahac).
 
 ### Fixed
 
