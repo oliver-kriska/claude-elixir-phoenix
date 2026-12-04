@@ -20,6 +20,16 @@ SEGMENT="${WATCH_SEGMENT:-$MAX_DURATION}"
 DELTA_FILE="${WATCH_DELTA_FILE:-${CLAUDE_PROJECT_DIR:-$PWD}/.claude/watch/pr-${PR}.jsonl}"
 mkdir -p "$(dirname "$DELTA_FILE")"
 
+# Every knob is a whole number of seconds; a 0 or non-numeric interval would
+# poll GitHub in a hot loop.
+for knob in "INTERVAL=$INTERVAL" "MAX_DURATION=$MAX_DURATION" "SEGMENT=$SEGMENT"; do
+  value=${knob#*=}
+  if [[ ! $value =~ ^[0-9]+$ ]] || (( 10#$value < 1 )); then
+    printf '%s\n' "watch-pr.sh: WATCH_${knob%%=*} must be a positive whole number of seconds, got '$value'" >&2
+    exit 2
+  fi
+done
+
 START_EPOCH=$(date -u +%s)
 STARTED_AT=$START_EPOCH
 BASELINE_TS="${WATCH_BASELINE_TS:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"

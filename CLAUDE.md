@@ -300,7 +300,7 @@ change that ships without them loses that permanently. See
   before execution; also greps the local script a command runs (`bash x.sh`, `./x.sh`, `dir/x.sh`)
   for the `MIX_ENV=prod` and pattern-kill denials, failing open on a missing or unreadable file
 - `PreToolUse` (Bash, `"if": "Bash(*mix *)"`): `deps-audit-gate.sh` — judges every mix command that fetches deps
-  (`deps.get/update/compile`, `igniter.install`, any mix.exs alias reaching them, e.g. `mix setup`; others exit silently).
+  (`deps.get/update/compile`, `igniter.install`, `mix do` chains, any mix.exs alias reaching them, e.g. `mix setup`; others exit silently).
   Blocks on bidi chars in `mix.lock` or a new unvetted `git:`/`github:`/`path:` dep (cleared by a `hex_vet.exs` pin from
   `/phx:deps-vet`); the lock-SHA cache never skips the new-dep rule; `deps.update` of a branch-pinned git dep is allowed
   with an `additionalContext` review note. `PHX_SKIP_DEPS_AUDIT` is read from Claude Code's env only. Tested by

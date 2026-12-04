@@ -68,6 +68,13 @@ def test_parse_rejects_duplicate_keys_with_source() -> None:
         parse(text, source="skill/SKILL.md")
 
 
+def test_parse_rejects_python_tags() -> None:
+    text = "---\nname: !!python/name:builtins.len\n---\nBody\n"
+
+    with pytest.raises(ValueError, match=r"invalid YAML.*python/name"):
+        parse(text, source="skill/SKILL.md")
+
+
 def test_parse_file_and_write_file(tmp_path) -> None:
     source = tmp_path / "source.md"
     output = tmp_path / "output.md"

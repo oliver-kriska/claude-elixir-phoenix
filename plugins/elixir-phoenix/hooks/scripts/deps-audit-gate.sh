@@ -18,8 +18,8 @@
 # Enforcement of `hex_vet.exs` policy.block_on_unvetted:
 #   false       → warn-only, exit 0
 #   :new_only   → block if PR ADDS an unvetted version (default for new projects)
-#   :strict     → block if ANY locked version is unvetted
-#   :full       → run Tier 2 pipeline then apply :strict rules
+#   :strict     → block on any Tier 1 finding (rule 1 or rule 5)
+#   :full       → :strict rules; Tier 2 runs from /phx:deps-audit, not here
 #
 # Escape hatch: PHX_SKIP_DEPS_AUDIT=1 in the hook’s own environment (set before
 # Claude Code starts) short-circuits to exit 0. A prefix on the judged command
@@ -106,6 +106,29 @@ while [[ $rest =~ $re_task ]]; do
     igniter.install)
       FETCHES_DEPS=true
       IGNITER_ARGS+=" $(task_args "$rest")"
+      ;;
+    do)
+      # `mix do deps.get, compile` / `mix do deps.get + compile`: each
+      # comma- or plus-separated part starts with a task of its own.
+      do_args=$(task_args "$rest")
+      IFS=',' read -ra do_parts <<<"${do_args//+/,}"
+      for part in "${do_parts[@]}"; do
+        read -r sub sub_args <<<"$part"
+        case "${sub:-}" in
+          '') ;;
+          deps.get|deps.compile) FETCHES_DEPS=true ;;
+          deps.update)
+            FETCHES_DEPS=true
+            DEPS_UPDATE=true
+            UPDATE_ARGS+=" ${sub_args:-}"
+            ;;
+          igniter.install)
+            FETCHES_DEPS=true
+            IGNITER_ARGS+=" ${sub_args:-}"
+            ;;
+          *) alias_fetches_deps "$sub" 0 && FETCHES_DEPS=true ;;
+        esac
+      done
       ;;
     *) alias_fetches_deps "$task" 0 && FETCHES_DEPS=true ;;
   esac
@@ -217,10 +240,11 @@ non_hex_dep_specs() {
   local re_name='^([a-z_0-9]+)'
   local re_src='(^|[[:space:],])(git|github|path):[[:space:]]*"([^"]*)"'
   local re_ref='(^|[[:space:],])(tag|ref|branch):[[:space:]]*"([^"]*)"'
+  local re_open='\{[[:space:]]*:'
   flatten_source "$1"
   flat="$FLAT"
-  while [[ "$flat" == *"{:"* ]]; do
-    flat=${flat#*"{:"}
+  while [[ $flat =~ $re_open ]]; do
+    flat=${flat#*"${BASH_REMATCH[0]}"}
     chunk=${flat%%\}*}
     [[ $chunk =~ $re_src ]] || continue
     spec="${BASH_REMATCH[2]}:${BASH_REMATCH[3]}"

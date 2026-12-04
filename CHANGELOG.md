@@ -15,6 +15,19 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Security scan fixes:
+  - `fetch_tarball.sh` (used by `/phx:deps-vet`) now checks each Hex tarball's SHA-256 against `mix.lock`,
+    a checksum you pass, or the hex.pm API, and deletes the download on a mismatch. Before, the curl fallback
+    audited whatever bytes it received. It also rejects malformed package names and versions, and archive
+    members that are links or escape the extract directory.
+  - The deps-audit gate now judges `mix do deps.get, compile` and reads dep tuples written `{ :name, ... }`. Both used to slip past it.
+  - `/rewrite:verify` `port stop` now waits for every process in the release's process group, not only the shell wrapper, before it reports the port stopped. `--ready-url` must point at localhost.
+  - The Amp watch-pr plugin no longer quotes review comments from people outside the repo into the thread; it shows the link only, since a `--fix` turn may push.
+  - `watch-pr.sh` rejects a zero or non-numeric `WATCH_INTERVAL`, which polled GitHub in a hot loop.
+  - The `elixir-eval-string` semgrep rule used an invalid key and never loaded.
+  - Smaller hardening: `inventory.py` refuses to write through a symlink, the target builders refuse symlinks
+    in skill trees, the Quality Gate workflow runs read-only without persisted checkout credentials, and
+    frontmatter parsing calls PyYAML's safe loader explicitly.
 - The eval safety check now catches `raw(...)` and `|> raw` in skill examples. Its old patterns could never match Elixir code, so a skill teaching `raw/1` on content passed (#165, thanks @divya0795).
 
 ## [3.2.3] - 2026-11-30
