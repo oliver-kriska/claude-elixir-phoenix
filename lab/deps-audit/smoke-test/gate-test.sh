@@ -369,6 +369,25 @@ fixture_28_branch_pin_update_warns() {
   rm -rf "$d"
 }
 
+# ───── Fixture 29: mix_do_and_spaced_tuple ─────
+# `mix do` runs deps.get as an argument, not after its own `mix`; and a dep
+# tuple written `{ :name, ...}` must still be parsed for rule 5.
+fixture_29_mix_do_and_spaced_tuple() {
+  local d
+  d=$(make_rule5_dir "29_do" '      {:my_dep, github: "org/repo"}' "$LEDGER_NO_POLICY")
+  run_gate "$d" "mix do deps.get, compile"
+  assert_gate "29_mix_do_comma_blocks" 2 'BLOCKED \(:new_only\)'
+  run_gate "$d" "mix do deps.get + compile"
+  assert_gate "29_mix_do_plus_blocks" 2 'BLOCKED'
+  run_gate "$d" "mix do compile, test"
+  assert_gate "29_mix_do_without_fetch_silent" 0 '^$'
+  rm -rf "$d"
+  d=$(make_rule5_dir "29_spaced" '      { :my_dep, github: "org/repo" }' "$LEDGER_NO_POLICY")
+  run_gate "$d" "mix deps.get"
+  assert_gate "29_spaced_tuple_blocks" 2 '/phx:deps-vet my_dep github:org/repo'
+  rm -rf "$d"
+}
+
 main() {
   echo "Gate smoke tests (deps-audit-gate.sh):"
   fixture_15_commented_policy
@@ -385,6 +404,7 @@ main() {
   fixture_26_nested_and_split_alias
   fixture_27_igniter_install
   fixture_28_branch_pin_update_warns
+  fixture_29_mix_do_and_spaced_tuple
   echo
   echo "gate-test: ${gate_pass} pass, ${gate_fail} fail"
   [ "$gate_fail" -eq 0 ]

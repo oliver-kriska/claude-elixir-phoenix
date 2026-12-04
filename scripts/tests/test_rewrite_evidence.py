@@ -197,6 +197,40 @@ def test_port_start_and_stop_own_only_their_process_group(target: Path) -> None:
         neighbour.wait()
 
 
+def test_port_stop_waits_for_the_whole_process_group(target: Path, monkeypatch) -> None:
+    # The wrapper exits on TERM while the VM it started ignores TERM: stop must not
+    # report success until every member of the group is gone.
+    monkeypatch.setenv("EVIDENCE_STOP_GRACE", "1")
+    script = target / "_build/prod/rel/app/bin/app"
+    write(script, "#!/bin/sh\n"
+                  "sh -c 'trap \"\" TERM; while :; do sleep 1; done' &\n"
+                  "echo $! > \"$(dirname \"$0\")/../child.pid\"\n"
+                  "trap 'exit 0' TERM\n"
+                  "while :; do sleep 1; done\n")
+    script.chmod(script.stat().st_mode | stat.S_IXUSR)
+    assert ev(target, "port", "start", "07", "--release", str(script), "--timeout", "10").returncode == 0
+    child_file = script.parent.parent / "child.pid"
+    deadline = time.monotonic() + 5
+    while not child_file.exists() and time.monotonic() < deadline:
+        time.sleep(0.1)
+    child = int(child_file.read_text(encoding="utf-8"))
+    pgid = json.loads((target / EVIDENCE / "port.json").read_text(encoding="utf-8"))["pid"]
+    r = ev(target, "port", "stop", "07")
+    assert r.returncode == 0 and "killed" in r.stdout, (r.stdout, r.stderr)
+    with pytest.raises(ProcessLookupError):
+        os.killpg(pgid, 0)
+    with pytest.raises(ProcessLookupError):
+        os.kill(child, 0)
+
+
+@pytest.mark.parametrize("url", ["file:///etc/hosts", "http://169.254.169.254/", "http://example.com/"])
+def test_port_start_rejects_a_ready_url_off_localhost(target: Path, url: str) -> None:
+    release = fake_release(target)
+    r = ev(target, "port", "start", "07", "--release", str(release), "--ready-url", url, "--timeout", "10")
+    assert r.returncode == 125 and "--ready-url must be" in r.stderr
+    assert not (target / EVIDENCE / "port.json").exists()
+
+
 def test_port_stop_recognises_a_release_on_a_long_path(target: Path) -> None:
     # procps ps cuts a piped command line at 80 columns unless told -ww, which hid the release root.
     release = fake_release(target, "a" * 120)

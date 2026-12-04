@@ -131,6 +131,8 @@ def port_references(
     destination.mkdir(parents=True)
 
     for src in source.rglob("*"):
+        if src.is_symlink():
+            raise ValueError(f"refusing to port symlink {src}")
         if src.is_dir():
             continue
 

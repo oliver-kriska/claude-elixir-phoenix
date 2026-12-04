@@ -21,12 +21,12 @@ rules:
     message: Code.eval_string with non-literal argument
     languages: [elixir]
     severity: ERROR
-    pattern-either:
-      - pattern: Code.eval_string($PAYLOAD)
-      - pattern: Code.eval_quoted($PAYLOAD)
-    pattern-not-either:
-      - pattern: Code.eval_string("$LITERAL")
-      - pattern: Code.eval_quoted("$LITERAL")
+    patterns:
+      - pattern-either:
+          - pattern: Code.eval_string($PAYLOAD)
+          - pattern: Code.eval_quoted($PAYLOAD)
+      - pattern-not: Code.eval_string("$LITERAL")
+      - pattern-not: Code.eval_quoted("$LITERAL")
 
   - id: elixir-dynamic-system-cmd
     message: System.cmd with variable first argument
