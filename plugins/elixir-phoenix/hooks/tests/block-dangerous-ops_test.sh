@@ -35,7 +35,8 @@ FAIL=0
 FAILED_CASES=()
 
 # run_hook EXPECTED COMMAND TOOL_NAME
-#   EXPECTED  = "block" | "allow"
+#   EXPECTED  = "block" | "allow" | "ask"
+#   HOOK_MODE / HOOK_CWD, when set, become the input's permission_mode / cwd
 #   COMMAND   = shell command string passed as tool_input.command
 #   TOOL_NAME = "Bash" by default
 run_hook() {
@@ -45,7 +46,10 @@ run_hook() {
 
   local payload
   payload=$(jq -nc --arg t "$tool" --arg c "$cmd" \
-    '{tool_name: $t, tool_input: {command: $c}}')
+    --arg m "${HOOK_MODE:-}" --arg w "${HOOK_CWD:-}" \
+    '{tool_name: $t, tool_input: {command: $c}}
+      + (if $m == "" then {} else {permission_mode: $m} end)
+      + (if $w == "" then {} else {cwd: $w} end)')
 
   local out
   out=$(echo "$payload" | bash "$HOOK" 2>/dev/null)
@@ -53,6 +57,8 @@ run_hook() {
   local actual="allow"
   if [[ -n "$out" ]] && echo "$out" | jq -e '.hookSpecificOutput.permissionDecision == "deny"' >/dev/null 2>&1; then
     actual="block"
+  elif [[ -n "$out" ]] && echo "$out" | jq -e '.hookSpecificOutput.permissionDecision == "ask"' >/dev/null 2>&1; then
+    actual="ask"
   fi
 
   if [[ "$actual" == "$expected" ]]; then
@@ -158,22 +164,31 @@ run_hook allow 'echo "(mix ecto.drop)" && mix test'  # quoted, paren-wrapped
 echo ""
 echo "── ecto.drop of a MIX_TEST_PARTITION test database ─────────────"
 
+# The exact partition drop asks the user (never allows) when every database in
+# config/test.exs reads MIX_TEST_PARTITION and the mode shows prompts.
+DB_LINE='config :app, App.Repo, database: "app_test#{System.get_env("MIX_TEST_PARTITION")}"'
+export HOOK_MODE=default
 # Without config/test.exs reading MIX_TEST_PARTITION the suffix would not
-# change the database name, so the drop would hit the shared test database.
+# change the database name: deny.
 run_hook block "MIX_ENV=test MIX_TEST_PARTITION=w1 mix ecto.drop"
 mkdir -p "$TMP/config"
 echo 'config :app, App.Repo, database: "app_test"' > "$TMP/config/test.exs"
 run_hook block "MIX_ENV=test MIX_TEST_PARTITION=w1 mix ecto.drop"
-
-echo 'config :app, App.Repo, database: "app_test#{System.get_env("MIX_TEST_PARTITION")}"' \
-  > "$TMP/config/test.exs"
-run_hook allow "MIX_ENV=test MIX_TEST_PARTITION=w1 mix ecto.drop"
-run_hook allow "MIX_ENV=test MIX_TEST_PARTITION=feature_x-2 mix ecto.drop --quiet"
-run_hook allow "  MIX_ENV=test MIX_TEST_PARTITION=w1 mix ecto.drop  "
+printf '%s\n' "import Config" "$DB_LINE" > "$TMP/config/test.exs"
+run_hook ask "MIX_ENV=test MIX_TEST_PARTITION=w1 mix ecto.drop"
+run_hook ask "MIX_ENV=test MIX_TEST_PARTITION=feature_x-2 mix ecto.drop --quiet"
+run_hook ask "  MIX_ENV=test MIX_TEST_PARTITION=w1 mix ecto.drop  "
+for mode in acceptEdits auto plan; do
+  HOOK_MODE=$mode run_hook ask "MIX_ENV=test MIX_TEST_PARTITION=w1 mix ecto.drop"
+done
+# Modes where an "ask" may never reach a person, or no mode at all: deny.
+for mode in bypassPermissions dontAsk bogus; do
+  HOOK_MODE=$mode run_hook block "MIX_ENV=test MIX_TEST_PARTITION=w1 mix ecto.drop"
+done
+HOOK_MODE='' run_hook block "MIX_ENV=test MIX_TEST_PARTITION=w1 mix ecto.drop"
 run_hook block "mix ecto.drop"                                     # no partition
 run_hook block "MIX_TEST_PARTITION=w1 mix ecto.drop"               # dev env
 run_hook block "MIX_ENV=dev MIX_TEST_PARTITION=w1 mix ecto.drop"
-run_hook block "MIX_ENV=test mix ecto.drop"                        # shared test db
 run_hook block "MIX_ENV=test MIX_TEST_PARTITION= mix ecto.drop"    # empty suffix
 run_hook block "MIX_ENV=test MIX_TEST_PARTITION=w1 mix ecto.reset"
 run_hook block "MIX_ENV=test MIX_TEST_PARTITION=w1 mix ecto.drop -r Other.Repo"
@@ -182,7 +197,31 @@ run_hook block "MIX_ENV=test MIX_TEST_PARTITION=w1 mix ecto.drop; mix ecto.drop"
 run_hook block "cd app && MIX_ENV=test MIX_TEST_PARTITION=w1 mix ecto.drop"
 run_hook block "MIX_ENV=test MIX_TEST_PARTITION=\$(whoami) mix ecto.drop"
 run_hook block "$(printf 'MIX_ENV=test MIX_TEST_PARTITION=w1 mix ecto.drop\nmix ecto.drop')"
-rm -rf "$TMP/config"
+# A second repo without the suffix shares one database across partitions.
+printf '%s\n' "$DB_LINE" 'config :app, App.Other, database: "other_test"' > "$TMP/config/test.exs"
+run_hook block "MIX_ENV=test MIX_TEST_PARTITION=w1 mix ecto.drop"
+# The suffix only in a comment does not count.
+printf '%s\n' '# database: "app_test#{System.get_env("MIX_TEST_PARTITION")}"' \
+  'config :app, App.Repo, database: "app_test"' > "$TMP/config/test.exs"
+run_hook block "MIX_ENV=test MIX_TEST_PARTITION=w1 mix ecto.drop"
+# A url: can name another database whatever database: says.
+printf '%s\n' "$DB_LINE" 'config :app, App.Repo, url: System.get_env("DATABASE_URL")' > "$TMP/config/test.exs"
+run_hook block "MIX_ENV=test MIX_TEST_PARTITION=w1 mix ecto.drop"
+# A runtime.exs test branch can override the repo config.
+printf '%s\n' "$DB_LINE" > "$TMP/config/test.exs"
+printf '%s\n' 'if config_env() == :test do' '  config :app, App.Repo, url: System.fetch_env!("TEST_DB")' 'end' > "$TMP/config/runtime.exs"
+run_hook block "MIX_ENV=test MIX_TEST_PARTITION=w1 mix ecto.drop"
+rm -f "$TMP/config/runtime.exs"
+# The config is read from the directory the command runs in (hook input cwd).
+mkdir -p "$TMP/apps/web/config"
+touch "$TMP/apps/web/mix.exs"
+echo 'config :web, Web.Repo, database: "web_test"' > "$TMP/apps/web/config/test.exs"
+HOOK_CWD="$TMP/apps/web" run_hook block "MIX_ENV=test MIX_TEST_PARTITION=w1 mix ecto.drop"
+printf '%s\n' "$DB_LINE" > "$TMP/apps/web/config/test.exs"
+echo 'config :app, App.Repo, database: "app_test"' > "$TMP/config/test.exs"
+HOOK_CWD="$TMP/apps/web" run_hook ask "MIX_ENV=test MIX_TEST_PARTITION=w1 mix ecto.drop"
+unset HOOK_MODE
+rm -rf "$TMP/config" "$TMP/apps"
 
 echo ""
 echo "── MIX_ENV=prod mix (Elixir-only) ───────────────────────────────"

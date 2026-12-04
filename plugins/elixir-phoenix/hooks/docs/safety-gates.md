@@ -45,6 +45,36 @@ The force-push block is deliberately **not** gated on `mix.exs` — history
 rewriting is dangerous in any repo, so this one fires in your Rust and Python
 projects too. Everything Elixir-specific stays gated.
 
+### Test partition databases: ask, not allow
+
+`mix test` with `MIX_TEST_PARTITION` set creates one database per suffix
+(Phoenix's `config/test.exs` appends the suffix to the name), and nothing
+drops them, so worktrees and parallel agents leave them behind (#164). The
+exact command `MIX_ENV=test MIX_TEST_PARTITION=<suffix> mix ecto.drop
+[--quiet]`, alone on one line, gets `permissionDecision: "ask"` instead of a
+deny. The prompt names the directory and the `database:` line, and warns that
+any other worktree or session using the same suffix shares that database.
+
+The first version of #164 allowed the command outright. A hook can check the
+config but not whose partition a suffix is: two worktrees that pick `w1` share
+`app_test_w1`. So a person decides. It still denies when:
+
+- the input's `permission_mode` is `bypassPermissions`, `dontAsk`, missing
+  or unknown. Claude Code documents `ask` as a prompt in default and auto mode
+  and as a denial in headless `-p` runs, but not what it does under
+  `bypassPermissions`. `deny` holds in every mode;
+- the host is Codex. The Codex build rewrites the script's `HOST` string, and
+  Codex hooks are not documented to prompt on `ask`;
+- `config/test.exs` in the directory the command runs in (the input's `cwd`)
+  has no `database:` line, or any uncommented one lacks
+  `System.get_env("MIX_TEST_PARTITION")`. A bare `ecto.drop` drops every repo
+  in `:ecto_repos`, so one repo without the suffix would drop the shared test
+  database;
+- `test.exs` sets a `url:`, or `runtime.exs` has a `config_env() == :test`
+  branch. Either can point the repo at a database `database:` doesn't name.
+
+`ecto.reset` never asks.
+
 ### What it does not block
 
 `--force-with-lease` is explicitly allowed. It refuses to clobber commits you
