@@ -14,7 +14,11 @@ escalates.
 | `error-critic.sh` | 2nd consecutive failure onward; `PostToolUse` on success resets | Detects debugging loops, consolidates error history |
 
 Both are registered with `"if": "Bash(*mix*)"`, so a failing `npm test` or
-`curl` never spawns them.
+`curl` never spawns them. A command that only mentions `mix` still does not
+count: each script reads the first line, stops at an unquoted heredoc, and
+accepts it only when the first `&&` or `;` segment that is not `cd` is `mix`
+(leading `VAR=value`, `env`, and `time` stripped). The counter key is that
+`mix` task, with `MIX_ENV` kept when the command set it (#171).
 
 ---
 

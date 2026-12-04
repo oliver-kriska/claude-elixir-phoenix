@@ -10,24 +10,96 @@
 # Also registered on PostToolUse (Bash, mix): a success resets that command’s
 # count, so "attempt #N" means consecutive failures, not lifetime failures.
 
+# Issue #171. This block matches elixir-failure-hints.sh; a test fails if they drift.
+# BEGIN mix_invocation
+# First line only. Unquoted << ends it. First && or ; segment that is not cd.
+# Strips leading VAR=value, env, and time. Prints mix TASK, or MIX_ENV=v mix TASK.
+_mix_shift() {
+  if (( ${#_mix_w[@]} <= 1 )); then _mix_w=(); else _mix_w=("${_mix_w[@]:1}"); fi
+}
+_mix_consider() {
+  local item task=
+  _mix_env=
+  (( ${#_mix_words[@]} )) || return 1
+  _mix_w=("${_mix_words[@]}")
+  while (( ${#_mix_w[@]} )); do
+    item=${_mix_w[0]}
+    if [[ $item =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]; then
+      [[ $item == MIX_ENV=* ]] && _mix_env=${item#MIX_ENV=}
+      _mix_shift
+      continue
+    fi
+    case $item in
+      env | time) _mix_shift; [[ ${_mix_w[0]:-} == -* ]] && _mix_shift ;;
+      *) break ;;
+    esac
+  done
+  if [[ ${_mix_w[0]:-} != mix ]]; then
+    [[ ${_mix_words[0]:-} == cd ]] && return 2
+    return 1
+  fi
+  task=${_mix_w[1]:-}
+  [[ -z $task || $task == -* ]] && task=
+  _mix_result=mix${task:+ $task}
+  [[ -n ${_mix_env} ]] && _mix_result="MIX_ENV=${_mix_env} ${_mix_result}"
+  return 0
+}
+mix_invocation() {
+  local s i=0 n c q word rc sep
+  q=
+  word=
+  s=${1%%$'\n'*}
+  n=${#s}
+  _mix_words=()
+  while (( i <= n )); do
+    if (( i == n )); then c=$'\n'; else c=${s:i:1}; fi
+    if [[ -n $q ]]; then
+      if [[ $c == "$q" ]]; then q=; else word+="$c"; fi
+      i=$((i + 1))
+      continue
+    fi
+    if [[ $c == "'" || $c == '"' ]]; then q=$c; i=$((i + 1)); continue; fi
+    sep=0
+    if [[ $c == '<' && ${s:i:2} == '<<' ]]; then c=$'\n'; fi
+    if [[ $c == '&' && ${s:i:2} == '&&' ]]; then sep=1; fi
+    if [[ $c == ' ' || $c == $'\t' || $c == ';' || $c == $'\n' || $sep -eq 1 ]]; then
+      [[ -n $word ]] && _mix_words+=("$word")
+      word=
+      if [[ $c == ';' || $c == $'\n' || $sep -eq 1 ]]; then
+        _mix_consider
+        rc=$?
+        if (( rc == 0 )); then printf '%s' "$_mix_result"; return 0; fi
+        (( rc == 2 )) || return 0
+        _mix_words=()
+        [[ $sep -eq 1 ]] && i=$((i + 1))
+      fi
+      i=$((i + 1))
+      [[ $c == $'\n' ]] && return 0
+      continue
+    fi
+    word+="$c"
+    i=$((i + 1))
+  done
+}
+# END mix_invocation
+
 INPUT=$(cat)
 EVENT=$(echo "$INPUT" | jq -r '.hook_event_name // empty')
 COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // empty')
 ERROR=$(echo "$INPUT" | jq -r '.error // empty')
 SESSION=$(echo "$INPUT" | jq -j '.session_id // "nosession"' | tr -c '[:alnum:]-' '_')
 
-# Only handle mix-related commands
-echo "$COMMAND" | grep -qE '^mix\b|MIX_ENV=\S+ mix' || exit 0
+# A command that only mentions mix (another line, a quote, a heredoc) does not count.
+MIX_CMD=$(mix_invocation "$COMMAND")
+[[ -n "$MIX_CMD" ]] || exit 0
 
 # Per-session state: a count shared across sessions would escalate a fresh
 # session’s first failure straight to the loop analysis.
 FAILURE_BASE="${TMPDIR:-/tmp}/.claude-elixir-failures"
 FAILURE_DIR="$FAILURE_BASE/$SESSION"
 
-# Extract the mix subcommand for tracking (ERE for macOS compat)
-MIX_CMD=$(echo "$COMMAND" | grep -oE '(MIX_ENV=[^ ]+ )?mix [^ ]+' | head -1)
-# Create a stable key from the command (replace non-alphanum with _)
-CMD_KEY=$(echo "$MIX_CMD" | tr -c '[:alnum:]' '_')
+# Key on the parsed invocation. The trailing newline keeps the old echo | tr shape.
+CMD_KEY=$(printf '%s\n' "$MIX_CMD" | tr -c '[:alnum:]' '_')
 
 FAILURE_LOG="$FAILURE_DIR/${CMD_KEY}.log"
 COUNT_FILE="$FAILURE_DIR/${CMD_KEY}.count"

@@ -15,6 +15,9 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `error-critic.sh` and `elixir-failure-hints.sh` no longer report a debugging
+  loop for a command that only mentions `mix`. They read the first line, ignore
+  a heredoc body, and count the failure only when the command that runs is `mix` (#171).
 - Security scan fixes:
   - `fetch_tarball.sh` (used by `/phx:deps-vet`) now checks each Hex tarball's SHA-256 against `mix.lock`,
     a checksum you pass, or the hex.pm API, and deletes the download on a mismatch. Before, the curl fallback
