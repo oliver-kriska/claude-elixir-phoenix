@@ -1,0 +1,510 @@
+{
+  "meta": {
+    "links": {
+      "Changelog": "https://github.com/ex-aws/ex_aws_s3/blob/main/CHANGELOG.md",
+      "GitHub": "https://github.com/ex-aws/ex_aws_s3"
+    },
+    "description": "ExAws.S3 service package",
+    "licenses": [
+      "MIT"
+    ],
+    "maintainers": []
+  },
+  "name": "ex_aws_s3",
+  "url": "https://hex.pm/api/packages/ex_aws_s3",
+  "owners": [
+    {
+      "url": "https://hex.pm/api/users/benwilson512",
+      "email": "benwilson512@gmail.com",
+      "username": "benwilson512"
+    },
+    {
+      "url": "https://hex.pm/api/users/bernard",
+      "email": "bernard@circl.es",
+      "username": "bernard"
+    }
+  ],
+  "inserted_at": "2017-11-10T14:53:29.452734Z",
+  "updated_at": "2026-11-25T05:42:00.278910Z",
+  "repository": "hexpm",
+  "releases": [
+    {
+      "version": "2.6.1",
+      "url": "https://hex.pm/api/packages/ex_aws_s3/releases/2.6.1",
+      "has_docs": true,
+      "inserted_at": "2026-11-25T05:41:58.712779Z"
+    },
+    {
+      "version": "2.6.0",
+      "url": "https://hex.pm/api/packages/ex_aws_s3/releases/2.6.0",
+      "has_docs": true,
+      "inserted_at": "2026-11-24T01:31:36.676549Z"
+    },
+    {
+      "version": "2.5.9",
+      "url": "https://hex.pm/api/packages/ex_aws_s3/releases/2.5.9",
+      "has_docs": true,
+      "inserted_at": "2025-12-09T04:40:35.929041Z"
+    },
+    {
+      "version": "2.5.8",
+      "url": "https://hex.pm/api/packages/ex_aws_s3/releases/2.5.8",
+      "has_docs": true,
+      "inserted_at": "2025-08-12T00:55:55.997414Z"
+    },
+    {
+      "version": "2.5.7",
+      "url": "https://hex.pm/api/packages/ex_aws_s3/releases/2.5.7",
+      "has_docs": true,
+      "inserted_at": "2025-04-15T01:30:40.037647Z"
+    },
+    {
+      "version": "2.5.6",
+      "url": "https://hex.pm/api/packages/ex_aws_s3/releases/2.5.6",
+      "has_docs": true,
+      "inserted_at": "2024-12-13T02:26:30.653676Z"
+    },
+    {
+      "version": "2.5.5",
+      "url": "https://hex.pm/api/packages/ex_aws_s3/releases/2.5.5",
+      "has_docs": true,
+      "inserted_at": "2024-10-31T04:54:50.736540Z"
+    },
+    {
+      "version": "2.5.4",
+      "url": "https://hex.pm/api/packages/ex_aws_s3/releases/2.5.4",
+      "has_docs": true,
+      "inserted_at": "2024-09-10T06:28:08.156618Z"
+    },
+    {
+      "version": "2.5.3",
+      "url": "https://hex.pm/api/packages/ex_aws_s3/releases/2.5.3",
+      "has_docs": true,
+      "inserted_at": "2024-01-11T05:50:25.493788Z"
+    },
+    {
+      "version": "2.5.2",
+      "url": "https://hex.pm/api/packages/ex_aws_s3/releases/2.5.2",
+      "has_docs": true,
+      "inserted_at": "2023-10-16T00:39:33.099636Z"
+    },
+    {
+      "version": "2.5.1",
+      "url": "https://hex.pm/api/packages/ex_aws_s3/releases/2.5.1",
+      "has_docs": true,
+      "inserted_at": "2023-10-11T23:44:23.315436Z"
+    },
+    {
+      "version": "2.5.0",
+      "url": "https://hex.pm/api/packages/ex_aws_s3/releases/2.5.0",
+      "has_docs": true,
+      "inserted_at": "2023-10-03T23:38:23.332198Z"
+    },
+    {
+      "version": "2.4.0",
+      "url": "https://hex.pm/api/packages/ex_aws_s3/releases/2.4.0",
+      "has_docs": true,
+      "inserted_at": "2023-01-10T05:38:51.004256Z"
+    },
+    {
+      "version": "2.3.3",
+      "url": "https://hex.pm/api/packages/ex_aws_s3/releases/2.3.3",
+      "has_docs": true,
+      "inserted_at": "2022-06-30T09:26:06.070555Z"
+    },
+    {
+      "version": "2.3.2",
+      "url": "https://hex.pm/api/packages/ex_aws_s3/releases/2.3.2",
+      "has_docs": true,
+      "inserted_at": "2021-12-02T23:05:15.131481Z"
+    },
+    {
+      "version": "2.3.1",
+      "url": "https://hex.pm/api/packages/ex_aws_s3/releases/2.3.1",
+      "has_docs": true,
+      "inserted_at": "2021-10-18T00:59:19.940964Z"
+    },
+    {
+      "version": "2.3.0",
+      "url": "https://hex.pm/api/packages/ex_aws_s3/releases/2.3.0",
+      "has_docs": true,
+      "inserted_at": "2021-07-26T03:00:48.063931Z"
+    },
+    {
+      "version": "2.2.0",
+      "url": "https://hex.pm/api/packages/ex_aws_s3/releases/2.2.0",
+      "has_docs": true,
+      "inserted_at": "2021-05-08T03:12:08.862837Z"
+    },
+    {
+      "version": "2.1.0",
+      "url": "https://hex.pm/api/packages/ex_aws_s3/releases/2.1.0",
+      "has_docs": true,
+      "inserted_at": "2020-11-18T01:51:11.257242Z"
+    },
+    {
+      "version": "2.0.2",
+      "url": "https://hex.pm/api/packages/ex_aws_s3/releases/2.0.2",
+      "has_docs": true,
+      "inserted_at": "2019-05-10T18:25:49.069258Z"
+    },
+    {
+      "version": "2.0.1",
+      "url": "https://hex.pm/api/packages/ex_aws_s3/releases/2.0.1",
+      "has_docs": true,
+      "inserted_at": "2018-06-21T21:44:48.542160Z"
+    },
+    {
+      "version": "2.0.0",
+      "url": "https://hex.pm/api/packages/ex_aws_s3/releases/2.0.0",
+      "has_docs": true,
+      "inserted_at": "2017-11-10T14:53:29.499606Z"
+    }
+  ],
+  "html_url": "https://hex.pm/packages/ex_aws_s3",
+  "latest_version": "2.6.1",
+  "downloads": {
+    "all": 61465705,
+    "day": 32917,
+    "recent": 2225299,
+    "week": 201745
+  },
+  "security_advisories": [
+    {
+      "id": "EEF-CVE-2026-62273",
+      "aliases": [
+        "CVE-2026-62273",
+        "GHSA-979q-5hj9-vvvv"
+      ],
+      "references": [
+        {
+          "type": "ADVISORY",
+          "url": "https://github.com/ex-aws/ex_aws_s3/security/advisories/GHSA-979q-5hj9-vvvv"
+        },
+        {
+          "type": "WEB",
+          "url": "https://cna.erlef.org/cves/CVE-2026-62273.html"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/ex-aws/ex_aws_s3/commit/c6331b84c80f09d24d4a25cf05d8604541ce162e"
+        },
+        {
+          "type": "FIX",
+          "url": "https://github.com/ex-aws/ex_aws_s3/commit/eda0b9b9c63707f7db8d8f18c331df7fda57c397"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://hex.pm/packages/ex_aws_s3"
+        }
+      ],
+      "summary": "XML injection via unescaped tag keys and values in ex_aws_s3 object and bucket tagging",
+      "api_url": "https://api.osv.dev/v1/vulns/EEF-CVE-2026-62273",
+      "published_at": "2026-11-24T14:15:59Z",
+      "html_url": "https://osv.dev/vulnerability/EEF-CVE-2026-62273",
+      "cvss_score": 2.1,
+      "cvss_rating": "low",
+      "cvss_vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:N/UI:N/VC:N/VI:L/VA:N/SC:N/SI:L/SA:N",
+      "modified_at": "2026-11-25T17:23:09Z",
+      "withdrawn_at": null,
+      "affected": [
+        ">= 2.0.2 and < 2.6.0"
+      ]
+    },
+    {
+      "id": "EEF-CVE-2026-63581",
+      "aliases": [
+        "CVE-2026-63581",
+        "GHSA-cf93-7gwh-6w98"
+      ],
+      "references": [
+        {
+          "type": "ADVISORY",
+          "url": "https://github.com/ex-aws/ex_aws_s3/security/advisories/GHSA-cf93-7gwh-6w98"
+        },
+        {
+          "type": "WEB",
+          "url": "https://cna.erlef.org/cves/CVE-2026-63581.html"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/ex-aws/ex_aws_s3/commit/7d6f5cde90aaea36f9a059de874d1420da20eef2"
+        },
+        {
+          "type": "FIX",
+          "url": "https://github.com/ex-aws/ex_aws_s3/commit/eda0b9b9c63707f7db8d8f18c331df7fda57c397"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://hex.pm/packages/ex_aws_s3"
+        }
+      ],
+      "summary": "ex_aws_s3 XML injection in bucket-configuration builders",
+      "api_url": "https://api.osv.dev/v1/vulns/EEF-CVE-2026-63581",
+      "published_at": "2026-11-24T14:15:21Z",
+      "html_url": "https://osv.dev/vulnerability/EEF-CVE-2026-63581",
+      "cvss_score": 6.9,
+      "cvss_rating": "medium",
+      "cvss_vector": "CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:N/SC:L/SI:L/SA:N",
+      "modified_at": "2026-11-25T17:23:09Z",
+      "withdrawn_at": null,
+      "affected": [
+        ">= 2.5.9 and < 2.6.0"
+      ]
+    },
+    {
+      "id": "EEF-CVE-2026-63584",
+      "aliases": [
+        "CVE-2026-63584",
+        "GHSA-27g7-88jv-xqhq"
+      ],
+      "references": [
+        {
+          "type": "ADVISORY",
+          "url": "https://github.com/ex-aws/ex_aws_s3/security/advisories/GHSA-27g7-88jv-xqhq"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://hex.pm/packages/ex_aws_s3"
+        },
+        {
+          "type": "WEB",
+          "url": "https://cna.erlef.org/cves/CVE-2026-63584.html"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/ex-aws/ex_aws_s3/commit/4ce4d72219c0cb8de9356278203d8ea780311b75"
+        },
+        {
+          "type": "FIX",
+          "url": "https://github.com/ex-aws/ex_aws_s3/commit/b708beb7cbd0fe2ab7ce685834bb664397e4df1e"
+        }
+      ],
+      "summary": "Copy-source header injection in ExAws.S3.upload_part_copy/8 via unencoded source key",
+      "api_url": "https://api.osv.dev/v1/vulns/EEF-CVE-2026-63584",
+      "published_at": "2026-11-24T14:15:10Z",
+      "html_url": "https://osv.dev/vulnerability/EEF-CVE-2026-63584",
+      "cvss_score": 2.1,
+      "cvss_rating": "low",
+      "cvss_vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:N/UI:N/VC:N/VI:L/VA:N/SC:N/SI:L/SA:N",
+      "modified_at": "2026-11-25T17:23:09Z",
+      "withdrawn_at": null,
+      "affected": [
+        ">= 2.0.0 and < 2.6.0"
+      ]
+    },
+    {
+      "id": "EEF-CVE-2026-63583",
+      "aliases": [
+        "CVE-2026-63583",
+        "GHSA-pcgv-phrm-r85v"
+      ],
+      "references": [
+        {
+          "type": "PACKAGE",
+          "url": "https://hex.pm/packages/ex_aws_s3"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://github.com/ex-aws/ex_aws_s3/security/advisories/GHSA-pcgv-phrm-r85v"
+        },
+        {
+          "type": "WEB",
+          "url": "https://cna.erlef.org/cves/CVE-2026-63583.html"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/ex-aws/ex_aws_s3/commit/34a3f1b264bd9a28d68fa98173af7085da72a15b"
+        },
+        {
+          "type": "FIX",
+          "url": "https://github.com/ex-aws/ex_aws_s3/commit/eda0b9b9c63707f7db8d8f18c331df7fda57c397"
+        }
+      ],
+      "summary": "XML injection in ExAws.S3.Utils.build_lifecycle_rule/1 in ex_aws_s3",
+      "api_url": "https://api.osv.dev/v1/vulns/EEF-CVE-2026-63583",
+      "published_at": "2026-11-24T14:14:58Z",
+      "html_url": "https://osv.dev/vulnerability/EEF-CVE-2026-63583",
+      "cvss_score": 7.0,
+      "cvss_rating": "high",
+      "cvss_vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:N/UI:N/VC:N/VI:H/VA:N/SC:N/SI:H/SA:H",
+      "modified_at": "2026-11-26T17:23:07Z",
+      "withdrawn_at": null,
+      "affected": [
+        ">= 2.3.0 and < 2.6.0"
+      ]
+    },
+    {
+      "id": "EEF-CVE-2026-131902",
+      "aliases": [
+        "CVE-2026-131902",
+        "GHSA-mwxg-gfj8-x32v"
+      ],
+      "references": [
+        {
+          "type": "PACKAGE",
+          "url": "https://hex.pm/packages/ex_aws_s3"
+        },
+        {
+          "type": "FIX",
+          "url": "https://github.com/ex-aws/ex_aws_s3/commit/eda0b9b9c63707f7db8d8f18c331df7fda57c397"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/ex-aws/ex_aws_s3/commit/4ce4d72219c0cb8de9356278203d8ea780311b75"
+        },
+        {
+          "type": "WEB",
+          "url": "https://cna.erlef.org/cves/CVE-2026-131902.html"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://github.com/ex-aws/ex_aws_s3/security/advisories/GHSA-mwxg-gfj8-x32v"
+        }
+      ],
+      "summary": "XML injection via unescaped VersionId in ExAws.S3.delete_multiple_objects/3",
+      "api_url": "https://api.osv.dev/v1/vulns/EEF-CVE-2026-131902",
+      "published_at": "2026-11-24T14:13:43Z",
+      "html_url": "https://osv.dev/vulnerability/EEF-CVE-2026-131902",
+      "cvss_score": 5.9,
+      "cvss_rating": "medium",
+      "cvss_vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:N/UI:N/VC:N/VI:H/VA:H/SC:N/SI:N/SA:N",
+      "modified_at": "2026-11-25T17:23:02Z",
+      "withdrawn_at": null,
+      "affected": [
+        ">= 2.0.0 and < 2.6.0"
+      ]
+    },
+    {
+      "id": "EEF-CVE-2026-63582",
+      "aliases": [
+        "CVE-2026-63582",
+        "GHSA-p62r-cgcg-9fm7"
+      ],
+      "references": [
+        {
+          "type": "WEB",
+          "url": "https://cna.erlef.org/cves/CVE-2026-63582.html"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/ex-aws/ex_aws_s3/commit/4ce4d72219c0cb8de9356278203d8ea780311b75"
+        },
+        {
+          "type": "FIX",
+          "url": "https://github.com/ex-aws/ex_aws_s3/commit/ea26e8b43785f3ff1f14d6b22d8069fc06a58e55"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://hex.pm/packages/ex_aws_s3"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://github.com/ex-aws/ex_aws_s3/security/advisories/GHSA-p62r-cgcg-9fm7"
+        }
+      ],
+      "summary": "S3 bucket name controls the host of presigned URLs in ex_aws_s3",
+      "api_url": "https://api.osv.dev/v1/vulns/EEF-CVE-2026-63582",
+      "published_at": "2026-11-24T14:13:16Z",
+      "html_url": "https://osv.dev/vulnerability/EEF-CVE-2026-63582",
+      "cvss_score": 5.8,
+      "cvss_rating": "medium",
+      "cvss_vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:N/UI:P/VC:H/VI:L/VA:N/SC:N/SI:N/SA:N",
+      "modified_at": "2026-11-26T17:23:07Z",
+      "withdrawn_at": null,
+      "affected": [
+        ">= 2.0.0 and < 2.6.0"
+      ]
+    },
+    {
+      "id": "EEF-CVE-2026-63585",
+      "aliases": [
+        "CVE-2026-63585",
+        "GHSA-6fg2-v8g4-vfg2"
+      ],
+      "references": [
+        {
+          "type": "PACKAGE",
+          "url": "https://hex.pm/packages/ex_aws_s3"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://github.com/ex-aws/ex_aws_s3/security/advisories/GHSA-6fg2-v8g4-vfg2"
+        },
+        {
+          "type": "WEB",
+          "url": "https://cna.erlef.org/cves/CVE-2026-63585.html"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/ex-aws/ex_aws_s3/commit/4ce4d72219c0cb8de9356278203d8ea780311b75"
+        },
+        {
+          "type": "FIX",
+          "url": "https://github.com/ex-aws/ex_aws_s3/commit/dd422637a46203d01cc47fd832836758f8090556"
+        }
+      ],
+      "summary": "ExAws.S3 ACL grantee injection via unescaped grant headers in format_grant_header/1",
+      "api_url": "https://api.osv.dev/v1/vulns/EEF-CVE-2026-63585",
+      "published_at": "2026-11-24T14:13:11Z",
+      "html_url": "https://osv.dev/vulnerability/EEF-CVE-2026-63585",
+      "cvss_score": 4.8,
+      "cvss_rating": "medium",
+      "cvss_vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:N/UI:N/VC:N/VI:L/VA:N/SC:H/SI:L/SA:N",
+      "modified_at": "2026-11-26T17:23:07Z",
+      "withdrawn_at": null,
+      "affected": [
+        ">= 2.0.0 and < 2.6.0"
+      ]
+    },
+    {
+      "id": "EEF-CVE-2026-65621",
+      "aliases": [
+        "CVE-2026-65621",
+        "GHSA-5887-vcfr-5ff8"
+      ],
+      "references": [
+        {
+          "type": "WEB",
+          "url": "https://cna.erlef.org/cves/CVE-2026-65621.html"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://github.com/ex-aws/ex_aws_s3/security/advisories/GHSA-5887-vcfr-5ff8"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://hex.pm/packages/ex_aws_s3"
+        },
+        {
+          "type": "FIX",
+          "url": "https://github.com/ex-aws/ex_aws_s3/commit/fa941106c2e3b10de8e710d1a03eeb673b88096c"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/ex-aws/ex_aws_s3/commit/4ce4d72219c0cb8de9356278203d8ea780311b75"
+        }
+      ],
+      "summary": "Unvalidated object metadata in ex_aws_s3 enables HTTP header (CRLF) injection into S3 requests",
+      "api_url": "https://api.osv.dev/v1/vulns/EEF-CVE-2026-65621",
+      "published_at": "2026-11-24T14:13:06Z",
+      "html_url": "https://osv.dev/vulnerability/EEF-CVE-2026-65621",
+      "cvss_score": 2.1,
+      "cvss_rating": "low",
+      "cvss_vector": "CVSS:4.0/AV:L/AC:L/AT:P/PR:N/UI:N/VC:N/VI:L/VA:N/SC:N/SI:L/SA:N",
+      "modified_at": "2026-11-25T06:30:10Z",
+      "withdrawn_at": null,
+      "affected": [
+        ">= 2.0.0 and < 2.6.0"
+      ]
+    }
+  ],
+  "docs_html_url": "https://ex-aws-s3.hexdocs.pm/",
+  "retirements": {},
+  "configs": {
+    "erlang.mk": "dep_ex_aws_s3 = hex 2.6.1",
+    "mix.exs": "{:ex_aws_s3, \"~> 2.6\"}",
+    "rebar.config": "{ex_aws_s3, \"2.6.1\"}"
+  },
+  "latest_stable_version": "2.6.1"
+}

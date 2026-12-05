@@ -1,16 +1,1021 @@
 {
   "capture_source": "https://hex.pm/api",
-  "captured_at": "2026-05-12T10:21:09.584688+00:00",
+  "captured_at": "2026-12-05T17:46:37.635653+00:00",
   "files": {
+    "#.packages.json": {
+      "captured_at": "2026-12-05T17:46:31.517483+00:00",
+      "endpoint": "/api/packages/#",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "#.releases.Auth.json": {
+      "captured_at": "2026-12-05T17:46:29.477037+00:00",
+      "endpoint": "/api/packages/#/releases/Auth",
+      "sha256": "d53cc51ae6a84f130f898eb0e94849108c0078c603425d3194185c7a9b4494eb"
+    },
+    "#.releases.Background.json": {
+      "captured_at": "2026-12-05T17:46:32.951720+00:00",
+      "endpoint": "/api/packages/#/releases/Background",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "#.releases.Build.json": {
+      "captured_at": "2026-12-05T17:46:33.502255+00:00",
+      "endpoint": "/api/packages/#/releases/Build",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "#.releases.CSV.json": {
+      "captured_at": "2026-12-05T17:46:35.605470+00:00",
+      "endpoint": "/api/packages/#/releases/CSV",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "#.releases.Calendar.json": {
+      "captured_at": "2026-12-05T17:46:32.690292+00:00",
+      "endpoint": "/api/packages/#/releases/Calendar",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "#.releases.Code.json": {
+      "captured_at": "2026-12-05T17:46:35.258180+00:00",
+      "endpoint": "/api/packages/#/releases/Code",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "#.releases.Compression.json": {
+      "captured_at": "2026-12-05T17:46:36.126698+00:00",
+      "endpoint": "/api/packages/#/releases/Compression",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "#.releases.Core.json": {
+      "captured_at": "2026-12-05T17:46:27.341187+00:00",
+      "endpoint": "/api/packages/#/releases/Core",
+      "sha256": "d53cc51ae6a84f130f898eb0e94849108c0078c603425d3194185c7a9b4494eb"
+    },
+    "#.releases.Crypto.json": {
+      "captured_at": "2026-12-05T17:46:30.517213+00:00",
+      "endpoint": "/api/packages/#/releases/Crypto",
+      "sha256": "d53cc51ae6a84f130f898eb0e94849108c0078c603425d3194185c7a9b4494eb"
+    },
+    "#.releases.Email.json": {
+      "captured_at": "2026-12-05T17:46:33.218465+00:00",
+      "endpoint": "/api/packages/#/releases/Email",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "#.releases.Format:.json": {
+      "captured_at": "2026-12-05T17:46:25.018293+00:00",
+      "endpoint": "/api/packages/#/releases/Format:",
+      "sha256": "d53cc51ae6a84f130f898eb0e94849108c0078c603425d3194185c7a9b4494eb"
+    },
+    "#.releases.Geo.json": {
+      "captured_at": "2026-12-05T17:46:36.591467+00:00",
+      "endpoint": "/api/packages/#/releases/Geo",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "#.releases.HTTP.json": {
+      "captured_at": "2026-12-05T17:46:28.232170+00:00",
+      "endpoint": "/api/packages/#/releases/HTTP",
+      "sha256": "d53cc51ae6a84f130f898eb0e94849108c0078c603425d3194185c7a9b4494eb"
+    },
+    "#.releases.Image.json": {
+      "captured_at": "2026-12-05T17:46:36.414194+00:00",
+      "endpoint": "/api/packages/#/releases/Image",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "#.releases.JSON.json": {
+      "captured_at": "2026-12-05T17:46:34.217633+00:00",
+      "endpoint": "/api/packages/#/releases/JSON",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "#.releases.Last.json": {
+      "captured_at": "2026-12-05T17:46:25.552567+00:00",
+      "endpoint": "/api/packages/#/releases/Last",
+      "sha256": "d53cc51ae6a84f130f898eb0e94849108c0078c603425d3194185c7a9b4494eb"
+    },
+    "#.releases.Loader:.json": {
+      "captured_at": "2026-12-05T17:46:25.255295+00:00",
+      "endpoint": "/api/packages/#/releases/Loader:",
+      "sha256": "d53cc51ae6a84f130f898eb0e94849108c0078c603425d3194185c7a9b4494eb"
+    },
+    "#.releases.Markdown.json": {
+      "captured_at": "2026-12-05T17:46:32.332793+00:00",
+      "endpoint": "/api/packages/#/releases/Markdown",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "#.releases.Misc.json": {
+      "captured_at": "2026-12-05T17:46:37.026001+00:00",
+      "endpoint": "/api/packages/#/releases/Misc",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "#.releases.OAuth.json": {
+      "captured_at": "2026-12-05T17:46:31.972147+00:00",
+      "endpoint": "/api/packages/#/releases/OAuth",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "#.releases.OTP.json": {
+      "captured_at": "2026-12-05T17:46:30.034426+00:00",
+      "endpoint": "/api/packages/#/releases/OTP",
+      "sha256": "d53cc51ae6a84f130f898eb0e94849108c0078c603425d3194185c7a9b4494eb"
+    },
+    "#.releases.OpenAPI.json": {
+      "captured_at": "2026-12-05T17:46:36.855702+00:00",
+      "endpoint": "/api/packages/#/releases/OpenAPI",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "#.releases.Phoenix.json": {
+      "captured_at": "2026-12-05T17:46:34.589350+00:00",
+      "endpoint": "/api/packages/#/releases/Phoenix",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "#.releases.Strictly.json": {
+      "captured_at": "2026-12-05T17:46:25.909547+00:00",
+      "endpoint": "/api/packages/#/releases/Strictly",
+      "sha256": "d53cc51ae6a84f130f898eb0e94849108c0078c603425d3194185c7a9b4494eb"
+    },
+    "#.releases.String.json": {
+      "captured_at": "2026-12-05T17:46:35.866447+00:00",
+      "endpoint": "/api/packages/#/releases/String",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "#.releases.Test.json": {
+      "captured_at": "2026-12-05T17:46:31.517483+00:00",
+      "endpoint": "/api/packages/#/releases/Test",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "#.releases.Tooling.json": {
+      "captured_at": "2026-12-05T17:46:34.983851+00:00",
+      "endpoint": "/api/packages/#/releases/Tooling",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "#.releases.Top.json": {
+      "captured_at": "2026-12-05T17:46:24.175889+00:00",
+      "endpoint": "/api/packages/#/releases/Top",
+      "sha256": "d53cc51ae6a84f130f898eb0e94849108c0078c603425d3194185c7a9b4494eb"
+    },
+    "#.releases.UUID.json": {
+      "captured_at": "2026-12-05T17:46:33.858952+00:00",
+      "endpoint": "/api/packages/#/releases/UUID",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "#.releases.app's.json": {
+      "captured_at": "2026-12-05T17:46:24.402277+00:00",
+      "endpoint": "/api/packages/#/releases/app's",
+      "sha256": "d53cc51ae6a84f130f898eb0e94849108c0078c603425d3194185c7a9b4494eb"
+    },
+    "#.releases.bench:.json": {
+      "captured_at": "2026-12-05T17:46:24.662395+00:00",
+      "endpoint": "/api/packages/#/releases/bench:",
+      "sha256": "d53cc51ae6a84f130f898eb0e94849108c0078c603425d3194185c7a9b4494eb"
+    },
+    "#.releases.version.json": {
+      "captured_at": "2026-12-05T17:46:26.097414+00:00",
+      "endpoint": "/api/packages/#/releases/version",
+      "sha256": "d53cc51ae6a84f130f898eb0e94849108c0078c603425d3194185c7a9b4494eb"
+    },
+    "argon2_elixir.packages.json": {
+      "captured_at": "2026-12-05T17:46:29.585557+00:00",
+      "endpoint": "/api/packages/argon2_elixir",
+      "sha256": "8de58e410c476119b5610e66f3c612a50bc5549e3bd689da537009400bfe985e"
+    },
+    "argon2_elixir.releases.4.0.0.json": {
+      "captured_at": "2026-12-05T17:46:29.585557+00:00",
+      "endpoint": "/api/packages/argon2_elixir/releases/4.0.0",
+      "sha256": "9e77c42f1b3503aa53d31a3085d4c6b1324affdc0f42515de2439ce4a647757e"
+    },
+    "bcrypt_elixir.packages.json": {
+      "captured_at": "2026-12-05T17:46:29.694112+00:00",
+      "endpoint": "/api/packages/bcrypt_elixir",
+      "sha256": "1d04359de2e1e680933b1155636daa34d7b0ed579e3bdd91b3a0ab2bb6dd91ba"
+    },
+    "bcrypt_elixir.releases.3.2.0.json": {
+      "captured_at": "2026-12-05T17:46:29.694112+00:00",
+      "endpoint": "/api/packages/bcrypt_elixir/releases/3.2.0",
+      "sha256": "e73397e5873ab0960edfbf47b69dc539a1cb7a9566e8db401bfed91cb82faa9d"
+    },
+    "castore.packages.json": {
+      "captured_at": "2026-12-05T17:46:30.624790+00:00",
+      "endpoint": "/api/packages/castore",
+      "sha256": "b038a3fb7b0aeb5b934400ef44db78187d11fae9af1d4a1cc87085d3c5f20bea"
+    },
+    "castore.releases.1.0.10.json": {
+      "captured_at": "2026-12-05T17:46:30.624790+00:00",
+      "endpoint": "/api/packages/castore/releases/1.0.10",
+      "sha256": "40b368021316f3fd530eca906f484b7e329ca9f342d9926a690059ab7d6ad7ed"
+    },
+    "cowboy.packages.json": {
+      "captured_at": "2026-12-05T17:46:28.603869+00:00",
+      "endpoint": "/api/packages/cowboy",
+      "sha256": "29f6349a724da6f9ecff5084c28df2815704968d36c105b2e4393388352aaa95"
+    },
+    "cowboy.releases.2.12.0.json": {
+      "captured_at": "2026-12-05T17:46:28.603869+00:00",
+      "endpoint": "/api/packages/cowboy/releases/2.12.0",
+      "sha256": "94f39ec8fc37699334f8a751d6045a958c2e06f531a8891b8770f3d044963f73"
+    },
+    "cowboy_telemetry.packages.json": {
+      "captured_at": "2026-12-05T17:46:28.714250+00:00",
+      "endpoint": "/api/packages/cowboy_telemetry",
+      "sha256": "410184637977f2bf20c210d7cd137017def9ae9f02b42ca0910dc0723aaad0d6"
+    },
+    "cowboy_telemetry.releases.0.4.0.json": {
+      "captured_at": "2026-12-05T17:46:28.714250+00:00",
+      "endpoint": "/api/packages/cowboy_telemetry/releases/0.4.0",
+      "sha256": "fa439075de3e9e65a20f7da0a163d3953faf0d31402d19b2d946d7980d924f87"
+    },
+    "cowlib.packages.json": {
+      "captured_at": "2026-12-05T17:46:28.838121+00:00",
+      "endpoint": "/api/packages/cowlib",
+      "sha256": "ebb97e558652fefd0f7854f3d335491388ce224771773a78030e3656eaee8e89"
+    },
+    "cowlib.releases.2.13.0.json": {
+      "captured_at": "2026-12-05T17:46:28.838121+00:00",
+      "endpoint": "/api/packages/cowlib/releases/2.13.0",
+      "sha256": "cf42d873c8ac05e5fabeae87260a996212457c0ac2fc36ba79861df815871817"
+    },
+    "credo.packages.json": {
+      "captured_at": "2026-12-05T17:46:33.590444+00:00",
+      "endpoint": "/api/packages/credo",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "credo.releases.1.7.10.json": {
+      "captured_at": "2026-12-05T17:46:33.590444+00:00",
+      "endpoint": "/api/packages/credo/releases/1.7.10",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "csv.packages.json": {
+      "captured_at": "2026-12-05T17:46:35.688853+00:00",
+      "endpoint": "/api/packages/csv",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "csv.releases.3.2.1.json": {
+      "captured_at": "2026-12-05T17:46:35.688853+00:00",
+      "endpoint": "/api/packages/csv/releases/3.2.1",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "db_connection.packages.json": {
+      "captured_at": "2026-12-05T17:46:27.925420+00:00",
+      "endpoint": "/api/packages/db_connection",
+      "sha256": "8aefce8790314fa4717dacbd4aabce18aa1e2b9e2ad8e3b8fa54d6fe5fd7d042"
+    },
+    "db_connection.releases.2.7.0.json": {
+      "captured_at": "2026-12-05T17:46:27.925420+00:00",
+      "endpoint": "/api/packages/db_connection/releases/2.7.0",
+      "sha256": "1def1c77737a90c8e7128f139b2a7c3bc6b108ceeea19d29f520d66bc160bc00"
+    },
+    "decimal.packages.json": {
+      "captured_at": "2026-12-05T17:46:28.034169+00:00",
+      "endpoint": "/api/packages/decimal",
+      "sha256": "732188296042e0b122d0173d13a8f4c069061a7473ea11e4fe637b7363f9b01f"
+    },
+    "decimal.releases.2.1.1.json": {
+      "captured_at": "2026-12-05T17:46:28.034169+00:00",
+      "endpoint": "/api/packages/decimal/releases/2.1.1",
+      "sha256": "ef8f7b4813b098c3b24cffe1ec80cd532e677327f6d7b4415bb31d28f930ea65"
+    },
+    "dialyxir.packages.json": {
+      "captured_at": "2026-12-05T17:46:33.682951+00:00",
+      "endpoint": "/api/packages/dialyxir",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "dialyxir.releases.1.4.4.json": {
+      "captured_at": "2026-12-05T17:46:33.682951+00:00",
+      "endpoint": "/api/packages/dialyxir/releases/1.4.4",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "earmark.packages.json": {
+      "captured_at": "2026-12-05T17:46:32.421897+00:00",
+      "endpoint": "/api/packages/earmark",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "earmark.releases.1.4.46.json": {
+      "captured_at": "2026-12-05T17:46:32.421897+00:00",
+      "endpoint": "/api/packages/earmark/releases/1.4.46",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ecto.packages.json": {
+      "captured_at": "2026-12-05T17:46:27.580963+00:00",
+      "endpoint": "/api/packages/ecto",
+      "sha256": "0304e87356f647ff2005305e9980f128aafd48f85d58f32e4b9f978a6ff0b0c6"
+    },
+    "ecto.releases.3.12.4.json": {
+      "captured_at": "2026-12-05T17:46:27.580963+00:00",
+      "endpoint": "/api/packages/ecto/releases/3.12.4",
+      "sha256": "7508c3759266040c713b04a3e903a9df91c69da2b97d402fb4abb86e910f189d"
+    },
+    "ecto_sql.packages.json": {
+      "captured_at": "2026-12-05T17:46:27.684317+00:00",
+      "endpoint": "/api/packages/ecto_sql",
+      "sha256": "1cea3eb09ddd4f91931e8a6fba5837e4489aff5d0dfd6a792f8739967d2fb646"
+    },
+    "ecto_sql.releases.3.12.1.json": {
+      "captured_at": "2026-12-05T17:46:27.684317+00:00",
+      "endpoint": "/api/packages/ecto_sql/releases/3.12.1",
+      "sha256": "c548049e9cd9e5a6e798889ffa7235280809673aff8999f9ba89da6836b3368d"
+    },
+    "eex.packages.json": {
+      "captured_at": "2026-12-05T17:46:32.508309+00:00",
+      "endpoint": "/api/packages/eex",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "eex.releases.1.18.1.json": {
+      "captured_at": "2026-12-05T17:46:32.508309+00:00",
+      "endpoint": "/api/packages/eex/releases/1.18.1",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "elixir_uuid.packages.json": {
+      "captured_at": "2026-12-05T17:46:33.947933+00:00",
+      "endpoint": "/api/packages/elixir_uuid",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "elixir_uuid.releases.1.2.1.json": {
+      "captured_at": "2026-12-05T17:46:33.947933+00:00",
+      "endpoint": "/api/packages/elixir_uuid/releases/1.2.1",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "esbuild.packages.json": {
+      "captured_at": "2026-12-05T17:46:34.889206+00:00",
+      "endpoint": "/api/packages/esbuild",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "esbuild.releases.0.8.2.json": {
+      "captured_at": "2026-12-05T17:46:34.889206+00:00",
+      "endpoint": "/api/packages/esbuild/releases/0.8.2",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ex_aws.packages.json": {
+      "captured_at": "2026-12-05T17:46:31.247659+00:00",
+      "endpoint": "/api/packages/ex_aws",
+      "sha256": "8b15fe22013b751a68358997e9f2c0f572efbd5c3b3085914fee2d62e4d94ea6"
+    },
+    "ex_aws.releases.2.5.5.json": {
+      "captured_at": "2026-12-05T17:46:31.247659+00:00",
+      "endpoint": "/api/packages/ex_aws/releases/2.5.5",
+      "sha256": "0a25551a8ce07d9df10b295a30c91645928901cd35b965138673a3960b3549fb"
+    },
+    "ex_aws_s3.packages.json": {
+      "captured_at": "2026-12-05T17:46:31.349382+00:00",
+      "endpoint": "/api/packages/ex_aws_s3",
+      "sha256": "b6f40a1a471b01a6845696dbed5208d63a142d5526ba8cc1487e064ab62f579e"
+    },
+    "ex_aws_s3.releases.2.5.4.json": {
+      "captured_at": "2026-12-05T17:46:31.349382+00:00",
+      "endpoint": "/api/packages/ex_aws_s3/releases/2.5.4",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ex_json_schema.packages.json": {
+      "captured_at": "2026-12-05T17:46:34.314665+00:00",
+      "endpoint": "/api/packages/ex_json_schema",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ex_json_schema.releases.0.10.2.json": {
+      "captured_at": "2026-12-05T17:46:34.314665+00:00",
+      "endpoint": "/api/packages/ex_json_schema/releases/0.10.2",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ex_machina.packages.json": {
+      "captured_at": "2026-12-05T17:46:31.597808+00:00",
+      "endpoint": "/api/packages/ex_machina",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ex_machina.releases.2.8.0.json": {
+      "captured_at": "2026-12-05T17:46:31.597808+00:00",
+      "endpoint": "/api/packages/ex_machina/releases/2.8.0",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "expo.packages.json": {
+      "captured_at": "2026-12-05T17:46:37.197709+00:00",
+      "endpoint": "/api/packages/expo",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "expo.releases.1.1.0.json": {
+      "captured_at": "2026-12-05T17:46:37.197709+00:00",
+      "endpoint": "/api/packages/expo/releases/1.1.0",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "file_system.packages.json": {
+      "captured_at": "2026-12-05T17:46:37.548748+00:00",
+      "endpoint": "/api/packages/file_system",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "file_system.releases.1.0.1.json": {
+      "captured_at": "2026-12-05T17:46:37.548748+00:00",
+      "endpoint": "/api/packages/file_system/releases/1.0.1",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "finch.packages.json": {
+      "captured_at": "2026-12-05T17:46:33.397988+00:00",
+      "endpoint": "/api/packages/finch",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "finch.releases.0.19.0.json": {
+      "captured_at": "2026-12-05T17:46:33.397988+00:00",
+      "endpoint": "/api/packages/finch/releases/0.19.0",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "floki.packages.json": {
+      "captured_at": "2026-12-05T17:46:31.868119+00:00",
+      "endpoint": "/api/packages/floki",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "floki.releases.0.36.3.json": {
+      "captured_at": "2026-12-05T17:46:31.868119+00:00",
+      "endpoint": "/api/packages/floki/releases/0.36.3",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "flow.packages.json": {
+      "captured_at": "2026-12-05T17:46:30.254159+00:00",
+      "endpoint": "/api/packages/flow",
+      "sha256": "dde2b617283a794d662ffad4b32187663dd91c3a9748a6a2fa3efb4953249320"
+    },
+    "flow.releases.1.2.4.json": {
+      "captured_at": "2026-12-05T17:46:30.254159+00:00",
+      "endpoint": "/api/packages/flow/releases/1.2.4",
+      "sha256": "42af1b80fada987e9e2f007334489206048a59f78ab83c73dda8f1a7c94206ba"
+    },
+    "fs.packages.json": {
+      "captured_at": "2026-12-05T17:46:37.635653+00:00",
+      "endpoint": "/api/packages/fs",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "fs.releases.8.6.1.json": {
+      "captured_at": "2026-12-05T17:46:37.635653+00:00",
+      "endpoint": "/api/packages/fs/releases/8.6.1",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "gen_stage.packages.json": {
+      "captured_at": "2026-12-05T17:46:30.145137+00:00",
+      "endpoint": "/api/packages/gen_stage",
+      "sha256": "8f40ebf8d6ef4141161b11b403d836293bb7335254eea9dd7b629172347e7bce"
+    },
+    "gen_stage.releases.1.2.1.json": {
+      "captured_at": "2026-12-05T17:46:30.145137+00:00",
+      "endpoint": "/api/packages/gen_stage/releases/1.2.1",
+      "sha256": "fee593a35b5314089eba6dc53a1e02f1d926458a995167619ee653beb382c93d"
+    },
+    "geo.packages.json": {
+      "captured_at": "2026-12-05T17:46:36.677452+00:00",
+      "endpoint": "/api/packages/geo",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "geo.releases.3.6.0.json": {
+      "captured_at": "2026-12-05T17:46:36.677452+00:00",
+      "endpoint": "/api/packages/geo/releases/3.6.0",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "geo_postgis.packages.json": {
+      "captured_at": "2026-12-05T17:46:36.764101+00:00",
+      "endpoint": "/api/packages/geo_postgis",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "geo_postgis.releases.3.5.1.json": {
+      "captured_at": "2026-12-05T17:46:36.764101+00:00",
+      "endpoint": "/api/packages/geo_postgis/releases/3.5.1",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "gettext.packages.json": {
+      "captured_at": "2026-12-05T17:46:37.110242+00:00",
+      "endpoint": "/api/packages/gettext",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "gettext.releases.0.26.2.json": {
+      "captured_at": "2026-12-05T17:46:37.110242+00:00",
+      "endpoint": "/api/packages/gettext/releases/0.26.2",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "gzip.packages.json": {
+      "captured_at": "2026-12-05T17:46:31.137156+00:00",
+      "endpoint": "/api/packages/gzip",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "gzip.releases.0.7.0.json": {
+      "captured_at": "2026-12-05T17:46:31.137156+00:00",
+      "endpoint": "/api/packages/gzip/releases/0.7.0",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "hackney.packages.json": {
+      "captured_at": "2026-12-05T17:46:31.432336+00:00",
+      "endpoint": "/api/packages/hackney",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "hackney.releases.1.20.1.json": {
+      "captured_at": "2026-12-05T17:46:31.432336+00:00",
+      "endpoint": "/api/packages/hackney/releases/1.20.1",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "heroicons.packages.json": {
+      "captured_at": "2026-12-05T17:46:34.674738+00:00",
+      "endpoint": "/api/packages/heroicons",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "heroicons.releases.0.5.6.json": {
+      "captured_at": "2026-12-05T17:46:34.674738+00:00",
+      "endpoint": "/api/packages/heroicons/releases/0.5.6",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "inflex.packages.json": {
+      "captured_at": "2026-12-05T17:46:36.035490+00:00",
+      "endpoint": "/api/packages/inflex",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "inflex.releases.2.1.0.json": {
+      "captured_at": "2026-12-05T17:46:36.035490+00:00",
+      "endpoint": "/api/packages/inflex/releases/2.1.0",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
     "jason.packages.json": {
-      "captured_at": "2026-05-12T10:21:09.584688+00:00",
+      "captured_at": "2026-12-05T17:46:27.450707+00:00",
       "endpoint": "/api/packages/jason",
-      "sha256": "7cb8b90520d8d80c5de49ba8d983b308cacb31b6cfb903e1fc17238c6bb4cc67"
+      "sha256": "29da0f2fe6ef5a45da5689d113b11da8bebf0897e75f1d40fb2d568ee34f4bac"
     },
     "jason.releases.1.4.4.json": {
-      "captured_at": "2026-05-12T10:21:09.584688+00:00",
+      "captured_at": "2026-12-05T17:46:27.450707+00:00",
       "endpoint": "/api/packages/jason/releases/1.4.4",
-      "sha256": "e826ef1bb226895903111860e6f71e5b9e13a77222af9ee96b22017e137a5659"
+      "sha256": "311345304c96e6763969c2f25aceeec83725e460f37878b34b40a1724c06d048"
+    },
+    "makeup.packages.json": {
+      "captured_at": "2026-12-05T17:46:35.343444+00:00",
+      "endpoint": "/api/packages/makeup",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "makeup.releases.1.2.1.json": {
+      "captured_at": "2026-12-05T17:46:35.343444+00:00",
+      "endpoint": "/api/packages/makeup/releases/1.2.1",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "makeup_elixir.packages.json": {
+      "captured_at": "2026-12-05T17:46:35.431905+00:00",
+      "endpoint": "/api/packages/makeup_elixir",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "makeup_elixir.releases.1.0.1.json": {
+      "captured_at": "2026-12-05T17:46:35.431905+00:00",
+      "endpoint": "/api/packages/makeup_elixir/releases/1.0.1",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "makeup_erlang.packages.json": {
+      "captured_at": "2026-12-05T17:46:35.519535+00:00",
+      "endpoint": "/api/packages/makeup_erlang",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "makeup_erlang.releases.1.0.1.json": {
+      "captured_at": "2026-12-05T17:46:35.519535+00:00",
+      "endpoint": "/api/packages/makeup_erlang/releases/1.0.1",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "mime.packages.json": {
+      "captured_at": "2026-12-05T17:46:28.940657+00:00",
+      "endpoint": "/api/packages/mime",
+      "sha256": "0e4a75539b67ced7a5449734608ab2f81779a4d99d6991a47a0058c2c8767824"
+    },
+    "mime.releases.2.0.6.json": {
+      "captured_at": "2026-12-05T17:46:28.940657+00:00",
+      "endpoint": "/api/packages/mime/releases/2.0.6",
+      "sha256": "cd1d10e30c826520242ebf28d58b5d9e5e6e1e44ba3152f31ebaad913b3f76df"
+    },
+    "mint.packages.json": {
+      "captured_at": "2026-12-05T17:46:30.743601+00:00",
+      "endpoint": "/api/packages/mint",
+      "sha256": "968ee76b533afe870ad26f2957cfa56e305dd75fc61cc5ddc0b3474d780888f0"
+    },
+    "mint.releases.1.6.2.json": {
+      "captured_at": "2026-12-05T17:46:30.743601+00:00",
+      "endpoint": "/api/packages/mint/releases/1.6.2",
+      "sha256": "96c612fd0da4d8f09c5ebc7687f5773eb6932fabd18625d41da6e5dda84a1548"
+    },
+    "mix_audit.packages.json": {
+      "captured_at": "2026-12-05T17:46:35.172359+00:00",
+      "endpoint": "/api/packages/mix_audit",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "mix_audit.releases.2.1.4.json": {
+      "captured_at": "2026-12-05T17:46:35.172359+00:00",
+      "endpoint": "/api/packages/mix_audit/releases/2.1.4",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "mix_test_watch.packages.json": {
+      "captured_at": "2026-12-05T17:46:35.070984+00:00",
+      "endpoint": "/api/packages/mix_test_watch",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "mix_test_watch.releases.1.2.0.json": {
+      "captured_at": "2026-12-05T17:46:35.070984+00:00",
+      "endpoint": "/api/packages/mix_test_watch/releases/1.2.0",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "mogrify.packages.json": {
+      "captured_at": "2026-12-05T17:46:36.501575+00:00",
+      "endpoint": "/api/packages/mogrify",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "mogrify.releases.0.9.3.json": {
+      "captured_at": "2026-12-05T17:46:36.501575+00:00",
+      "endpoint": "/api/packages/mogrify/releases/0.9.3",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "mox.packages.json": {
+      "captured_at": "2026-12-05T17:46:31.686353+00:00",
+      "endpoint": "/api/packages/mox",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "mox.releases.1.2.0.json": {
+      "captured_at": "2026-12-05T17:46:31.686353+00:00",
+      "endpoint": "/api/packages/mox/releases/1.2.0",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "nanoid.packages.json": {
+      "captured_at": "2026-12-05T17:46:34.037897+00:00",
+      "endpoint": "/api/packages/nanoid",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "nanoid.releases.2.1.0.json": {
+      "captured_at": "2026-12-05T17:46:34.037897+00:00",
+      "endpoint": "/api/packages/nanoid/releases/2.1.0",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "nimble_csv.packages.json": {
+      "captured_at": "2026-12-05T17:46:35.776998+00:00",
+      "endpoint": "/api/packages/nimble_csv",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "nimble_csv.releases.1.2.0.json": {
+      "captured_at": "2026-12-05T17:46:35.776998+00:00",
+      "endpoint": "/api/packages/nimble_csv/releases/1.2.0",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "nimble_options.packages.json": {
+      "captured_at": "2026-12-05T17:46:34.402399+00:00",
+      "endpoint": "/api/packages/nimble_options",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "nimble_options.releases.1.1.1.json": {
+      "captured_at": "2026-12-05T17:46:34.402399+00:00",
+      "endpoint": "/api/packages/nimble_options/releases/1.1.1",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "nimble_parsec.packages.json": {
+      "captured_at": "2026-12-05T17:46:34.499375+00:00",
+      "endpoint": "/api/packages/nimble_parsec",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "nimble_parsec.releases.1.4.0.json": {
+      "captured_at": "2026-12-05T17:46:34.499375+00:00",
+      "endpoint": "/api/packages/nimble_parsec/releases/1.4.0",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "oauth2.packages.json": {
+      "captured_at": "2026-12-05T17:46:32.239383+00:00",
+      "endpoint": "/api/packages/oauth2",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "oauth2.releases.2.1.0.json": {
+      "captured_at": "2026-12-05T17:46:32.239383+00:00",
+      "endpoint": "/api/packages/oauth2/releases/2.1.0",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "oban.packages.json": {
+      "captured_at": "2026-12-05T17:46:33.036744+00:00",
+      "endpoint": "/api/packages/oban",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "oban.releases.2.18.3.json": {
+      "captured_at": "2026-12-05T17:46:33.036744+00:00",
+      "endpoint": "/api/packages/oban/releases/2.18.3",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "oban_web.packages.json": {
+      "captured_at": "2026-12-05T17:46:33.131828+00:00",
+      "endpoint": "/api/packages/oban_web",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "oban_web.releases.2.10.4.json": {
+      "captured_at": "2026-12-05T17:46:33.131828+00:00",
+      "endpoint": "/api/packages/oban_web/releases/2.10.4",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "open_api_spex.packages.json": {
+      "captured_at": "2026-12-05T17:46:36.939262+00:00",
+      "endpoint": "/api/packages/open_api_spex",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "open_api_spex.releases.3.21.2.json": {
+      "captured_at": "2026-12-05T17:46:36.939262+00:00",
+      "endpoint": "/api/packages/open_api_spex/releases/3.21.2",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "parse_trans.packages.json": {
+      "captured_at": "2026-12-05T17:46:37.461558+00:00",
+      "endpoint": "/api/packages/parse_trans",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "parse_trans.releases.3.4.1.json": {
+      "captured_at": "2026-12-05T17:46:37.461558+00:00",
+      "endpoint": "/api/packages/parse_trans/releases/3.4.1",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "phoenix.packages.json": {
+      "captured_at": "2026-12-05T17:46:26.222636+00:00",
+      "endpoint": "/api/packages/phoenix",
+      "sha256": "d7c1fc8010a0b86022a9f9b09378da96d400264a701cc609a1d379ec6ffea391"
+    },
+    "phoenix.releases.1.7.21.json": {
+      "captured_at": "2026-12-05T17:46:26.222636+00:00",
+      "endpoint": "/api/packages/phoenix/releases/1.7.21",
+      "sha256": "942630451ca3541d57ca7fb6ce986fc7b55b806585a320b2c9c5d1bff6eb4b96"
+    },
+    "phoenix_ecto.packages.json": {
+      "captured_at": "2026-12-05T17:46:26.685557+00:00",
+      "endpoint": "/api/packages/phoenix_ecto",
+      "sha256": "4d854375eb228a50e1899910952f6c5d2ed1bbd7d3609e98ee9bdaea83a6b59d"
+    },
+    "phoenix_ecto.releases.4.6.2.json": {
+      "captured_at": "2026-12-05T17:46:26.685557+00:00",
+      "endpoint": "/api/packages/phoenix_ecto/releases/4.6.2",
+      "sha256": "264c90a221dfa0bf3634e009c9ff4cfb62cc44fede557eb543f09e01742b218a"
+    },
+    "phoenix_html.packages.json": {
+      "captured_at": "2026-12-05T17:46:26.472209+00:00",
+      "endpoint": "/api/packages/phoenix_html",
+      "sha256": "af0f79b4ea5f2d3d48926056f9307964a56091eb88626b6a26f2a2972357ae92"
+    },
+    "phoenix_html.releases.4.1.1.json": {
+      "captured_at": "2026-12-05T17:46:26.472209+00:00",
+      "endpoint": "/api/packages/phoenix_html/releases/4.1.1",
+      "sha256": "55837fff361e2d234c964519d10a5f7a3f58cdc8a24f3fb633c75dd3f82af369"
+    },
+    "phoenix_live_dashboard.packages.json": {
+      "captured_at": "2026-12-05T17:46:27.021334+00:00",
+      "endpoint": "/api/packages/phoenix_live_dashboard",
+      "sha256": "251491c3614fd904d159b888526eec0c608d11c73ffe524f47ebbbfa4adb9199"
+    },
+    "phoenix_live_dashboard.releases.0.8.5.json": {
+      "captured_at": "2026-12-05T17:46:27.021334+00:00",
+      "endpoint": "/api/packages/phoenix_live_dashboard/releases/0.8.5",
+      "sha256": "c67c524f933e696b9bd11e2114dbb617cb4f6eac69cd8947f0df269d115ee5a2"
+    },
+    "phoenix_live_reload.packages.json": {
+      "captured_at": "2026-12-05T17:46:27.130640+00:00",
+      "endpoint": "/api/packages/phoenix_live_reload",
+      "sha256": "ebbef4be1ada8d10e99b0f91b5a9c83f85a2075408088280480113d9a44dd7ed"
+    },
+    "phoenix_live_reload.releases.1.5.3.json": {
+      "captured_at": "2026-12-05T17:46:27.130640+00:00",
+      "endpoint": "/api/packages/phoenix_live_reload/releases/1.5.3",
+      "sha256": "397850178ff994b211a7249b42f19f08778346b399ab3dd6eaf2730dd517988c"
+    },
+    "phoenix_live_view.packages.json": {
+      "captured_at": "2026-12-05T17:46:26.357414+00:00",
+      "endpoint": "/api/packages/phoenix_live_view",
+      "sha256": "30ba799dbde19f2ffaff2f7adb9a4c2f4e46a9254405ac60afe7f5d3978d2d9b"
+    },
+    "phoenix_live_view.releases.1.0.5.json": {
+      "captured_at": "2026-12-05T17:46:26.357414+00:00",
+      "endpoint": "/api/packages/phoenix_live_view/releases/1.0.5",
+      "sha256": "45b0f53dd52fadd1f5cddf2a70a1cd9e9cba3198260153e218ebe0313cf3ebbb"
+    },
+    "phoenix_pubsub.packages.json": {
+      "captured_at": "2026-12-05T17:46:26.581991+00:00",
+      "endpoint": "/api/packages/phoenix_pubsub",
+      "sha256": "259380a4ca740cdec1dadca24f4b07bc7e27ec9cf1eda5a2220d51db0e2f4709"
+    },
+    "phoenix_pubsub.releases.2.1.3.json": {
+      "captured_at": "2026-12-05T17:46:26.581991+00:00",
+      "endpoint": "/api/packages/phoenix_pubsub/releases/2.1.3",
+      "sha256": "3dce7b83dce714397b1ecec513a0830f2f87776746b39dba573d38a058909217"
+    },
+    "phoenix_swoosh.packages.json": {
+      "captured_at": "2026-12-05T17:46:36.309389+00:00",
+      "endpoint": "/api/packages/phoenix_swoosh",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "phoenix_swoosh.releases.1.2.1.json": {
+      "captured_at": "2026-12-05T17:46:36.309389+00:00",
+      "endpoint": "/api/packages/phoenix_swoosh/releases/1.2.1",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "phoenix_template.packages.json": {
+      "captured_at": "2026-12-05T17:46:26.913064+00:00",
+      "endpoint": "/api/packages/phoenix_template",
+      "sha256": "b397630bdc1fb57671c33ca2e143fd52c4b67bd048a2b1dc048cfbd03e7770ba"
+    },
+    "phoenix_template.releases.1.0.4.json": {
+      "captured_at": "2026-12-05T17:46:26.913064+00:00",
+      "endpoint": "/api/packages/phoenix_template/releases/1.0.4",
+      "sha256": "2833dc51d8e761cb72a9e4543969ddb1a9232de747370de472b53469551242ef"
+    },
+    "phoenix_view.packages.json": {
+      "captured_at": "2026-12-05T17:46:26.790489+00:00",
+      "endpoint": "/api/packages/phoenix_view",
+      "sha256": "89866a8b88327e32c39968a1fca9e8bbd6f8a27de11645e58f026344a24f1dae"
+    },
+    "phoenix_view.releases.2.0.4.json": {
+      "captured_at": "2026-12-05T17:46:26.790489+00:00",
+      "endpoint": "/api/packages/phoenix_view/releases/2.0.4",
+      "sha256": "2caf34a9f58107af11749a675eb409774875905437a8bed50ed5b78ce9538e7d"
+    },
+    "plug.packages.json": {
+      "captured_at": "2026-12-05T17:46:28.369553+00:00",
+      "endpoint": "/api/packages/plug",
+      "sha256": "c4c627a51da3f0024d23281e3fca8221dc90c9a7d8f991e4e7b4f947f19577e8"
+    },
+    "plug.releases.1.16.1.json": {
+      "captured_at": "2026-12-05T17:46:28.369553+00:00",
+      "endpoint": "/api/packages/plug/releases/1.16.1",
+      "sha256": "f53d996204e2c5bb2e1b4deb2a8f80250e50903ab55e053501f82efabfc2ea05"
+    },
+    "plug_cowboy.packages.json": {
+      "captured_at": "2026-12-05T17:46:28.483772+00:00",
+      "endpoint": "/api/packages/plug_cowboy",
+      "sha256": "18bfe184f46a3d3d95862208d564128f8194de0e9b7e4caa4fcb20f55ee37753"
+    },
+    "plug_cowboy.releases.2.7.2.json": {
+      "captured_at": "2026-12-05T17:46:28.483772+00:00",
+      "endpoint": "/api/packages/plug_cowboy/releases/2.7.2",
+      "sha256": "63ee4309a501cdc7c2fec19c414c379689072bde1e888dd1bf70b2fad7e3b257"
+    },
+    "plug_crypto.packages.json": {
+      "captured_at": "2026-12-05T17:46:29.807042+00:00",
+      "endpoint": "/api/packages/plug_crypto",
+      "sha256": "b113f1e9f4499b2fc0b8517551ba4e23fa1a746c9dc6a4045d4a7c6c139d87a5"
+    },
+    "plug_crypto.releases.2.1.0.json": {
+      "captured_at": "2026-12-05T17:46:29.807042+00:00",
+      "endpoint": "/api/packages/plug_crypto/releases/2.1.0",
+      "sha256": "ad7498046e1d026223096b8c9e81bcffdba9b23164bfee4c5d5c8e3b56f2b21d"
+    },
+    "poolboy.packages.json": {
+      "captured_at": "2026-12-05T17:46:37.284473+00:00",
+      "endpoint": "/api/packages/poolboy",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "poolboy.releases.1.5.2.json": {
+      "captured_at": "2026-12-05T17:46:37.284473+00:00",
+      "endpoint": "/api/packages/poolboy/releases/1.5.2",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "postgrex.packages.json": {
+      "captured_at": "2026-12-05T17:46:27.813339+00:00",
+      "endpoint": "/api/packages/postgrex",
+      "sha256": "86e39eca13f893b792cb996494e81c5bf0c48cd462773b4189ee5e0feec08917"
+    },
+    "postgrex.releases.0.19.3.json": {
+      "captured_at": "2026-12-05T17:46:27.813339+00:00",
+      "endpoint": "/api/packages/postgrex/releases/0.19.3",
+      "sha256": "2903a1a0c28b3a17bc9d088d598863585f92d6b6d6816f13d8a01616534d7a4e"
+    },
+    "ranch.packages.json": {
+      "captured_at": "2026-12-05T17:46:37.373576+00:00",
+      "endpoint": "/api/packages/ranch",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ranch.releases.2.1.0.json": {
+      "captured_at": "2026-12-05T17:46:37.373576+00:00",
+      "endpoint": "/api/packages/ranch/releases/2.1.0",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "recase.packages.json": {
+      "captured_at": "2026-12-05T17:46:35.949980+00:00",
+      "endpoint": "/api/packages/recase",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "recase.releases.0.8.1.json": {
+      "captured_at": "2026-12-05T17:46:35.949980+00:00",
+      "endpoint": "/api/packages/recase/releases/0.8.1",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "sobelow.packages.json": {
+      "captured_at": "2026-12-05T17:46:33.772070+00:00",
+      "endpoint": "/api/packages/sobelow",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "sobelow.releases.0.13.0.json": {
+      "captured_at": "2026-12-05T17:46:33.772070+00:00",
+      "endpoint": "/api/packages/sobelow/releases/0.13.0",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ssl_verify_fun.packages.json": {
+      "captured_at": "2026-12-05T17:46:30.851205+00:00",
+      "endpoint": "/api/packages/ssl_verify_fun",
+      "sha256": "feb5446cffbe8a9552aa8dba04dad8b4543b25a8e3fb65a98c51788607ac5807"
+    },
+    "ssl_verify_fun.releases.1.1.7.json": {
+      "captured_at": "2026-12-05T17:46:30.851205+00:00",
+      "endpoint": "/api/packages/ssl_verify_fun/releases/1.1.7",
+      "sha256": "b91b39c14c1b52d8d730a106a0a556533f912d3abe16607f62256b4d6ed42715"
+    },
+    "stream_data.packages.json": {
+      "captured_at": "2026-12-05T17:46:31.780763+00:00",
+      "endpoint": "/api/packages/stream_data",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stream_data.releases.1.1.1.json": {
+      "captured_at": "2026-12-05T17:46:31.780763+00:00",
+      "endpoint": "/api/packages/stream_data/releases/1.1.1",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "swoosh.packages.json": {
+      "captured_at": "2026-12-05T17:46:33.304571+00:00",
+      "endpoint": "/api/packages/swoosh",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "swoosh.releases.1.17.4.json": {
+      "captured_at": "2026-12-05T17:46:33.304571+00:00",
+      "endpoint": "/api/packages/swoosh/releases/1.17.4",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tailwind.packages.json": {
+      "captured_at": "2026-12-05T17:46:34.766144+00:00",
+      "endpoint": "/api/packages/tailwind",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tailwind.releases.0.2.4.json": {
+      "captured_at": "2026-12-05T17:46:34.766144+00:00",
+      "endpoint": "/api/packages/tailwind/releases/0.2.4",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "telemetry.packages.json": {
+      "captured_at": "2026-12-05T17:46:29.047346+00:00",
+      "endpoint": "/api/packages/telemetry",
+      "sha256": "b2aebbbfaaa6b28ade35705a4d8c8e9d56612d41cc71c36e2e65683584f73117"
+    },
+    "telemetry.releases.1.3.0.json": {
+      "captured_at": "2026-12-05T17:46:29.047346+00:00",
+      "endpoint": "/api/packages/telemetry/releases/1.3.0",
+      "sha256": "1833c3e0b7a712eb9bf9a9e36af4e6dd26367a0f24d2c7523565efba76048377"
+    },
+    "telemetry_metrics.packages.json": {
+      "captured_at": "2026-12-05T17:46:29.261372+00:00",
+      "endpoint": "/api/packages/telemetry_metrics",
+      "sha256": "fe60901749b4631342634ca96bf000d3c9f88cc172784aedbf16dda8899bf137"
+    },
+    "telemetry_metrics.releases.1.1.0.json": {
+      "captured_at": "2026-12-05T17:46:29.261372+00:00",
+      "endpoint": "/api/packages/telemetry_metrics/releases/1.1.0",
+      "sha256": "f30dcb673cf7489709072846ab20d27ed14edc436535464d43d2c3170ff83fc9"
+    },
+    "telemetry_poller.packages.json": {
+      "captured_at": "2026-12-05T17:46:29.161487+00:00",
+      "endpoint": "/api/packages/telemetry_poller",
+      "sha256": "3c70e36627e0159d2845e03681b462211e66532df7d0bd45453c33624330dab4"
+    },
+    "telemetry_poller.releases.1.1.0.json": {
+      "captured_at": "2026-12-05T17:46:29.161487+00:00",
+      "endpoint": "/api/packages/telemetry_poller/releases/1.1.0",
+      "sha256": "29df5522f7bacbed0fc4f859f01841d7b01dfccd84138770f3090747a364eaf5"
+    },
+    "timex.packages.json": {
+      "captured_at": "2026-12-05T17:46:32.779041+00:00",
+      "endpoint": "/api/packages/timex",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "timex.releases.3.7.11.json": {
+      "captured_at": "2026-12-05T17:46:32.779041+00:00",
+      "endpoint": "/api/packages/timex/releases/3.7.11",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tz.packages.json": {
+      "captured_at": "2026-12-05T17:46:32.866328+00:00",
+      "endpoint": "/api/packages/tz",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tz.releases.0.27.1.json": {
+      "captured_at": "2026-12-05T17:46:32.866328+00:00",
+      "endpoint": "/api/packages/tz/releases/0.27.1",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ueberauth.packages.json": {
+      "captured_at": "2026-12-05T17:46:32.064394+00:00",
+      "endpoint": "/api/packages/ueberauth",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ueberauth.releases.0.10.8.json": {
+      "captured_at": "2026-12-05T17:46:32.064394+00:00",
+      "endpoint": "/api/packages/ueberauth/releases/0.10.8",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ueberauth_google.packages.json": {
+      "captured_at": "2026-12-05T17:46:32.151840+00:00",
+      "endpoint": "/api/packages/ueberauth_google",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ueberauth_google.releases.0.12.1.json": {
+      "captured_at": "2026-12-05T17:46:32.151840+00:00",
+      "endpoint": "/api/packages/ueberauth_google/releases/0.12.1",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ulid.packages.json": {
+      "captured_at": "2026-12-05T17:46:34.123176+00:00",
+      "endpoint": "/api/packages/ulid",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ulid.releases.0.2.0.json": {
+      "captured_at": "2026-12-05T17:46:34.123176+00:00",
+      "endpoint": "/api/packages/ulid/releases/0.2.0",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "zstream.packages.json": {
+      "captured_at": "2026-12-05T17:46:36.211086+00:00",
+      "endpoint": "/api/packages/zstream",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "zstream.releases.0.6.4.json": {
+      "captured_at": "2026-12-05T17:46:36.211086+00:00",
+      "endpoint": "/api/packages/zstream/releases/0.6.4",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     }
   }
 }
