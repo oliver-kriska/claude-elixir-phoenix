@@ -98,7 +98,9 @@ unrelated status/check events are ignored. All evidence is re-fetched through
 authenticated `gh` calls and payload text is never used as agent instructions.
 
 Webhook delivery is at least once, so Amp event IDs are retained and snapshot
-markers deduplicate effects. A successful dormant watch reacts only to GitHub
+markers deduplicate effects. A webhook can bring an active watch's next poll
+forward, but not within 30 seconds of the last poll. Deliveries during a poll
+share one follow-up; they never start a parallel snapshot. A successful dormant watch reacts only to GitHub
 check/status/PR/review events. It acquires a lease and probes for two minutes to
 allow GitHub eventual consistency. No relevant change returns immediately to
 dormant success; changed CI, head, or review state starts a fresh bounded
