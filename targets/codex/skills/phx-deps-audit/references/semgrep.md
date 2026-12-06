@@ -7,9 +7,9 @@ flow through the differ + renderer.
 
 ## Iron Laws
 
-1. **SOFT DEPENDENCY.** If `semgrep` is not installed, the audit
-   skips the layer with a one-line install hint. Never auto-install,
-   never block the audit run on its absence.
+1. **SOFT DEPENDENCY.** Elixir scanning needs the matching Semgrep Pro engine.
+   If unavailable, report the layer as skipped, not clean. Never auto-install
+   the engine or block the native audit on its absence.
 2. **DEFENSE IN DEPTH, NOT REPLACEMENT.** Semgrep findings stack
    on native findings — they don't shadow them. A pattern caught by
    both layers shows up as two findings (with different `rule_id`
@@ -24,110 +24,30 @@ flow through the differ + renderer.
 
 ## Starter ruleset — `priv/semgrep/elixir-supply-chain.yaml`
 
-```yaml
-# Phase 2 starter ruleset. Sevens rules covering the patterns most
-# robust to AST detection vs. ad-hoc regex. Soft dep — install
-# instructions in the README.
-rules:
-  - id: elixir-compile-time-http
-    message: HTTP fetch at compile time inside __before_compile__
-    languages: [elixir]
-    severity: ERROR
-    pattern-either:
-      - patterns:
-          - pattern-inside: |
-              defmacro __before_compile__($ENV) do
-                ...
-              end
-          - pattern: System.cmd("curl", $ARGS)
-      - patterns:
-          - pattern-inside: |
-              defmacro __before_compile__($ENV) do
-                ...
-              end
-          - pattern: HTTPoison.get(...)
-
-  - id: elixir-eval-string
-    message: Code.eval_string with non-literal argument
-    languages: [elixir]
-    severity: ERROR
-    pattern-either:
-      - pattern: Code.eval_string($PAYLOAD)
-      - pattern: Code.eval_quoted($PAYLOAD)
-    pattern-not: Code.eval_string("$LITERAL")
-    pattern-not: Code.eval_quoted("$LITERAL")
-
-  - id: elixir-dynamic-system-cmd
-    message: System.cmd with variable first argument
-    languages: [elixir]
-    severity: WARNING
-    pattern: System.cmd($CMD, $ARGS)
-    pattern-not: System.cmd("$LITERAL", $ARGS)
-
-  - id: elixir-base64-to-eval
-    message: Base.decode64 result fed directly to Code.eval_string
-    languages: [elixir]
-    severity: ERROR
-    pattern-either:
-      - pattern: Code.eval_string(Base.decode64!($X))
-      - patterns:
-          - pattern: |
-              $X = Base.decode64!(...)
-              ...
-              Code.eval_string($X)
-
-  - id: elixir-on-load-with-side-effects
-    message: __on_load__ callback running System.cmd / File.write
-    languages: [elixir]
-    severity: ERROR
-    pattern-either:
-      - patterns:
-          - pattern-inside: |
-              def __on_load__() do
-                ...
-              end
-          - pattern: System.cmd(...)
-      - patterns:
-          - pattern-inside: |
-              def __on_load__() do
-                ...
-              end
-          - pattern: File.write(...)
-
-  - id: elixir-binary-to-term-literal
-    message: :erlang.binary_to_term called without :safe option
-    languages: [elixir]
-    severity: ERROR
-    patterns:
-      - pattern: :erlang.binary_to_term($X)
-      - pattern-not: :erlang.binary_to_term($X, [:safe])
-
-  - id: elixir-erlang-apply-dynamic
-    message: :erlang.apply with non-literal module or function name
-    languages: [elixir]
-    severity: ERROR
-    pattern: :erlang.apply($MOD, $FUN, $ARGS)
-    pattern-not: :erlang.apply($MOD, :$LITERAL_ATOM, $ARGS)
-```
+Use the shipped YAML directly. `semgrep --validate --config` checks the
+configuration, not whether the engine can parse Elixir or a rule matches the
+intended calls. Test rule edits against both matching and non-matching code.
 
 ## Subprocess invocation
 
+Use Semgrep's bundled `pysemgrep` entry point: unlike `semgrep scan
+--pro-languages`, it does not try to install a missing engine.
+
 ```bash
 run_semgrep() {
-  local tarball_dir="$1"
-  command -v semgrep >/dev/null 2>&1 || {
-    echo "semgrep: not installed (skipping). Install via 'brew install semgrep'." >&2
+  local tarball_dir="$1" report
+  command -v pysemgrep >/dev/null 2>&1 || {
+    echo 'semgrep: skipped (needs Semgrep with the Elixir Pro engine).' >&2
     return 0
   }
-  semgrep \
+  if ! report=$(pysemgrep scan --pro-languages \
     --config "../priv/semgrep/elixir-supply-chain.yaml" \
-    --lang elixir \
-    --json \
-    --quiet \
-    --error \
-    --metrics off \
-    "${tarball_dir}" 2>/dev/null \
-  | jq -c '.results[]?' \
+    --json --metrics off "${tarball_dir}"); then
+    echo 'semgrep: optional scan did not complete; continuing the native audit.' >&2
+    return 0
+  fi
+  jq -r '.errors[]?.message' <<< "$report" >&2
+  jq -c '.results[]?' <<< "$report" \
   | while IFS= read -r r; do
       # Normalize Semgrep JSON to Phase 1 finding shape.
       jq -n -c \

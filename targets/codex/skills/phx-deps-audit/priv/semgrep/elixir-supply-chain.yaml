@@ -32,8 +32,9 @@ rules:
     message: System.cmd with variable first argument
     languages: [elixir]
     severity: WARNING
-    pattern: System.cmd($CMD, $ARGS)
-    pattern-not: System.cmd("$LITERAL", $ARGS)
+    patterns:
+      - pattern: System.cmd($CMD, $ARGS)
+      - pattern-not: System.cmd("$LITERAL", $ARGS)
 
   - id: elixir-base64-to-eval
     message: Base.decode64 result fed directly to Code.eval_string
@@ -77,5 +78,12 @@ rules:
     message: :erlang.apply with non-literal module or function name
     languages: [elixir]
     severity: ERROR
-    pattern: :erlang.apply($MOD, $FUN, $ARGS)
-    pattern-not: :erlang.apply($MOD, :$LITERAL_ATOM, $ARGS)
+    patterns:
+      - pattern: :erlang.apply($MOD, $FUN, $ARGS)
+      - pattern-not: :erlang.apply(:$MODULE_ATOM, :$FUNCTION_ATOM, $ARGS)
+      - pattern-not:
+          patterns:
+            - pattern: :erlang.apply($MOD, :$FUNCTION_ATOM, $ARGS)
+            - metavariable-regex:
+                metavariable: $MOD
+                regex: '^[A-Z]\w*(?:\.[A-Z]\w*)*$'
