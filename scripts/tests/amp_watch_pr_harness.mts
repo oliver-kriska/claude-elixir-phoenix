@@ -37,7 +37,8 @@ process.on('exit', () => rmSync(root, { recursive: true, force: true }))
 
 writeFileSync(
   join(fakeBin, 'gh.mjs'),
-  `import { readFileSync } from 'node:fs'
+  `import { appendFileSync, existsSync, readFileSync, renameSync } from 'node:fs'
+import { setTimeout as wait } from 'node:timers/promises'
 const scenario = JSON.parse(readFileSync(process.env.PHX_WATCH_SCENARIO, 'utf8'))
 const args = process.argv.slice(2)
 const fail = (message, code = 1) => { console.error(message); process.exit(code) }
@@ -46,6 +47,12 @@ if (args[0] === 'repo' && args[1] === 'view') {
   process.exit(0)
 }
 if (args[0] === 'pr' && args[1] === 'view') {
+  appendFileSync(process.env.PHX_WATCH_SCENARIO + '.views', args[2] + '\\n')
+  const gate = process.env.PHX_WATCH_SCENARIO + '.pause-' + args[2]
+  if (existsSync(gate)) {
+    renameSync(gate, gate + '.held')
+    while (existsSync(gate + '.held')) await wait(10)
+  }
   const pr = scenario.prs[String(args[2])]
   if (!pr) fail('missing PR')
   if (pr.viewError) fail(pr.viewError)
@@ -381,6 +388,7 @@ interface Lease {
 
 const { default: plugin } = await import(pathToFileURL(pluginPath).href)
 let configuration: Record<string, unknown> = {}
+let executorAvailable = true
 const threads = new Map<string, FakeThread>()
 
 function getThread(id: `T-${string}`): FakeThread {
@@ -410,6 +418,7 @@ function setupPlugin() {
       workspaceRoot: workspace,
       executor: {
         async keepAlive() {
+          if (!executorAvailable) throw new Error('executor unavailable')
           const lease: Lease = {
             released: false,
             unsubscribe() {
@@ -784,8 +793,18 @@ const webhookEvent = {
   metadata: {},
   receivedAt: new Date(clock).toISOString(),
 }
-await second.webhookHandler!(webhookEvent, webhookContext)
+// A failed acquisition must not consume the delivery ID. A retry and a
+// distinct delivery arriving together must restore exactly one lease.
+executorAvailable = false
+await assert.rejects(second.webhookHandler!(webhookEvent, webhookContext), /executor unavailable/)
+await assert.rejects(second.webhookHandler!(webhookEvent, webhookContext), /executor unavailable/, 'failed delivery must remain retryable')
+executorAvailable = true
+await Promise.all([
+  second.webhookHandler!(webhookEvent, webhookContext),
+  second.webhookHandler!({ ...webhookEvent, id: 'concurrent-wake' }, webhookContext),
+])
 const webhookLeaseCount = second.leases.length
+assert.equal(webhookLeaseCount, leasesBeforeUnrelatedWebhooks + 1, 'active watch must regain exactly one lease')
 await second.webhookHandler!(webhookEvent, webhookContext)
 assert.equal(second.leases.length, webhookLeaseCount, 'duplicate webhook must not reacquire')
 await advance(0)
@@ -793,6 +812,32 @@ await eventually(
   () => getThread('T-main').appended.some((message) => message.includes('thread-after-success')),
   'webhook should wake the original worker thread with authoritative evidence',
 )
+
+// Distinct deliveries before the floor must neither poll early nor postpone
+// the first eligible refresh until the regular 60s timer.
+const viewCount = () => readFileSync(`${scenarioFile}.views`, 'utf8').split('\n')
+  .filter(pr => pr === '1').length
+const beforeBurst = viewCount()
+for (const [i, elapsed] of [1_000, 14_000, 14_999].entries()) {
+  await second.webhookHandler!({ ...webhookEvent, id: `active-${i}` }, webhookContext)
+  await advance(elapsed)
+  assert.equal(viewCount(), beforeBurst, 'active deliveries must respect the poll floor')
+}
+await advance(1)
+assert.equal(viewCount(), beforeBurst + 1, 'a burst must refresh once at the floor')
+
+// A slow snapshot can outlive the floor. A delivery during it must wait
+// for completion, then promptly fetch again rather than miss the change.
+const gate = `${scenarioFile}.pause-1`
+writeFileSync(gate, '')
+const slowPoll = advance(60_000)
+await eventually(() => viewCount() === beforeBurst + 2, 'scheduled refresh did not start')
+await second.webhookHandler!({ ...webhookEvent, id: 'mid-poll' }, webhookContext)
+await advance(30_000)
+assert.equal(viewCount(), beforeBurst + 2, 'two snapshots must not overlap')
+rmSync(`${gate}.held`)
+await slowPoll
+assert.equal(viewCount(), beforeBurst + 3, 'the pending webhook must refresh after the slow poll')
 
 const credentialRoot = process.env.ELIXIR_PHOENIX_WATCH_PR_CREDENTIAL_DIR!
 const credentialDirectory = join(credentialRoot, readdirSync(credentialRoot)[0])

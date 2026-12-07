@@ -113,6 +113,7 @@ interface PersistedWatch {
   terminalAt?: number
   readySince?: number
   consecutiveErrors: number
+  lastPollAt?: number
   lastSnapshot?: PRSnapshot
   lastSnapshotHash?: string
   lastReadinessHash?: string
@@ -696,7 +697,9 @@ export default function (amp: PluginAPI) {
   let storePromise: Promise<WatchStore> | undefined
   let writeQueue: Promise<void> = Promise.resolve()
   const leases = new Map<string, Subscription>()
-  const timers = new Map<string, ReturnType<typeof setTimeout>>()
+  const pendingLeases = new WeakMap<PersistedWatch, Promise<void>>()
+  type Poll = { due: number; timer?: ReturnType<typeof setTimeout> }
+  const timers = new Map<string, Poll>()
   const messageQueues = new Map<string, Promise<void>>()
   const fixTasks = new Map<string, Promise<void>>()
 
@@ -740,7 +743,7 @@ export default function (amp: PluginAPI) {
   }
 
   function clearTimer(key: string): void {
-    const timer = timers.get(key)
+    const timer = timers.get(key)?.timer
     if (timer) clearTimeout(timer)
     timers.delete(key)
   }
@@ -752,22 +755,41 @@ export default function (amp: PluginAPI) {
 
   async function acquireLease(watch: PersistedWatch): Promise<void> {
     if (disposed || leases.has(watch.key)) return
-    const lease = await amp.system.executor.keepAlive()
-    if (disposed || watch.status !== 'active') {
-      lease.unsubscribe()
-      return
-    }
-    leases.set(watch.key, lease)
+    const pending = pendingLeases.get(watch)
+    if (pending) return pending
+    const request = amp.system.executor.keepAlive().then(lease => {
+      if (disposed || watch.status !== 'active' || leases.has(watch.key)) lease.unsubscribe()
+      else leases.set(watch.key, lease)
+    }).finally(() => pendingLeases.delete(watch))
+    pendingLeases.set(watch, request)
+    return request
   }
 
   function schedulePoll(key: string, delay: number): void {
     if (disposed) return
+    const due = Date.now() + Math.max(0, delay)
+    const current = timers.get(key)
+    if (current && current.due <= due) return
+    if (current && !current.timer) {
+      // A fetch is in flight. Keep the earliest follow-up without overlapping it.
+      current.due = due
+      return
+    }
     clearTimer(key)
-    const timer = setTimeout(async () => {
-      timers.delete(key)
-      await pollWatch(key)
+    const poll: Poll = { due }
+    poll.timer = setTimeout(async () => {
+      poll.timer = undefined
+      poll.due = Infinity
+      try {
+        await pollWatch(key)
+      } finally {
+        if (timers.get(key) === poll) {
+          timers.delete(key)
+          if (Number.isFinite(poll.due)) schedulePoll(key, poll.due - Date.now())
+        }
+      }
     }, Math.max(0, delay))
-    timers.set(key, timer)
+    timers.set(key, poll)
   }
 
   async function appendOnce(
@@ -1043,6 +1065,7 @@ export default function (amp: PluginAPI) {
     }
 
     try {
+      watch.lastPollAt = Date.now()
       const snapshot = await fetchSnapshot(watch.repo, watch.pr, watch.checksOnly)
       await processSnapshot(watch, snapshot, true)
     } catch (error) {
@@ -1124,6 +1147,7 @@ export default function (amp: PluginAPI) {
       ),
       status: 'active',
       consecutiveErrors: 0,
+      lastPollAt: now,
       lastSnapshot: snapshot,
       lastSnapshotHash: snapshotHash(snapshot),
       lastReadinessHash: readinessHash(snapshot),
@@ -1232,11 +1256,11 @@ export default function (amp: PluginAPI) {
     )
     if (matching.length === 0) return
 
-    store.recentWebhookIDs.push(event.id)
-    store.recentWebhookIDs = store.recentWebhookIDs.slice(-200)
     const now = Date.now()
+    let reactivated = false
     for (const watch of matching) {
       if (watch.status === 'succeeded') {
+        watch.lastPollAt = Math.max(watch.lastPollAt ?? watch.startedAt, watch.terminalAt ?? 0)
         watch.status = 'active'
         watch.terminalReason = undefined
         watch.terminalAt = undefined
@@ -1244,11 +1268,17 @@ export default function (amp: PluginAPI) {
         watch.deadlineAt = now + watch.maxDurationMs
         watch.readySince = undefined
         watch.reactivationProbeUntil = now + webhookProbeMs
+        reactivated = true
       }
       await acquireLease(watch)
-      schedulePoll(watch.key, 0)
+      schedulePoll(watch.key, (watch.lastPollAt ?? watch.startedAt) + minPollIntervalMs - Date.now())
     }
-    await persistStore()
+    if (!store.recentWebhookIDs.includes(event.id)) {
+      store.recentWebhookIDs.push(event.id)
+      store.recentWebhookIDs = store.recentWebhookIDs.slice(-200)
+    }
+    // Active watches checkpoint delivery IDs with the next snapshot.
+    if (reactivated) await persistStore()
   }
 
   void amp.createWebhook({
