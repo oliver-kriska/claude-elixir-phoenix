@@ -388,6 +388,7 @@ interface Lease {
 
 const { default: plugin } = await import(pathToFileURL(pluginPath).href)
 let configuration: Record<string, unknown> = {}
+let executorAvailable = true
 const threads = new Map<string, FakeThread>()
 
 function getThread(id: `T-${string}`): FakeThread {
@@ -417,6 +418,7 @@ function setupPlugin() {
       workspaceRoot: workspace,
       executor: {
         async keepAlive() {
+          if (!executorAvailable) throw new Error('executor unavailable')
           const lease: Lease = {
             released: false,
             unsubscribe() {
@@ -791,8 +793,18 @@ const webhookEvent = {
   metadata: {},
   receivedAt: new Date(clock).toISOString(),
 }
-await second.webhookHandler!(webhookEvent, webhookContext)
+// A failed acquisition must not consume the delivery ID. A retry and a
+// distinct delivery arriving together must restore exactly one lease.
+executorAvailable = false
+await assert.rejects(second.webhookHandler!(webhookEvent, webhookContext), /executor unavailable/)
+await assert.rejects(second.webhookHandler!(webhookEvent, webhookContext), /executor unavailable/, 'failed delivery must remain retryable')
+executorAvailable = true
+await Promise.all([
+  second.webhookHandler!(webhookEvent, webhookContext),
+  second.webhookHandler!({ ...webhookEvent, id: 'concurrent-wake' }, webhookContext),
+])
 const webhookLeaseCount = second.leases.length
+assert.equal(webhookLeaseCount, leasesBeforeUnrelatedWebhooks + 1, 'active watch must regain exactly one lease')
 await second.webhookHandler!(webhookEvent, webhookContext)
 assert.equal(second.leases.length, webhookLeaseCount, 'duplicate webhook must not reacquire')
 await advance(0)

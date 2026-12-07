@@ -478,9 +478,9 @@ change inside `emit()`.
 - **Differential mode** — `DIFFERENTIAL=1` (default) emits findings on
   OLD as well as NEW, then NDJSON set-subtracts via
   `scripts/diff_findings.py`. See `differential.md`.
-- **Optional precision layers** — `semgrep --config priv/semgrep/` and
-  `yara -r priv/yara/` run alongside native rules when available; both
-  are soft deps. See `semgrep.md` and `yara.md`.
+- **Optional precision layers** — For `pysemgrep scan --pro-languages`, follow `semgrep.md`.
+  If the Elixir Pro engine is missing, report Semgrep as skipped and continue the native audit.
+  Run `yara -r priv/yara/` when YARA is available; see `yara.md`.
 - **LLM triage** — high-score packages get verdicts via the
   `hex-deps-triager` sonnet agent with a `context-supervisor`
   consolidating per-package output. See `llm-triage.md`.
