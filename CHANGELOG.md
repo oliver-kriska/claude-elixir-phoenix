@@ -17,7 +17,7 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Security scan fixes:
   - The cassette and seed regeneration workflows no longer retain Git credentials after checkout. The PR action authenticates separately.
-  - Matching webhooks can now advance an Amp PR watch at most once per 30 seconds. Deliveries during a poll share one follow-up instead of starting overlapping GitHub requests.
+  - Matching webhooks restore a missing Amp PR watch lease and can advance a poll at most once per 30 seconds. Deliveries during a poll share one follow-up.
   - The Semgrep rules for dynamic `System.cmd` and `:erlang.apply` now apply their literal exclusions. The audit instructions use the Elixir-capable engine and report when the optional scan cannot run.
   - `fetch_tarball.sh` (used by `/phx:deps-vet`) now checks each Hex tarball's SHA-256 against `mix.lock`,
     a checksum you pass, or the hex.pm API, and deletes the download on a mismatch. Before, the curl fallback
