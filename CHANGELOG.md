@@ -12,6 +12,7 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - Pinned the Markdown linter's transitive `katex` to `^0.18.2` with an npm override. Its own dependency range stops at 0.16, which has a prototype-pollution advisory. Dev-only: nothing shipped changes.
+- Updated the Markdown linter's transitive `minimatch` to 11.0.11 for a low-severity cache-key advisory (Dependabot #24). Dev-only.
 - `block-dangerous-ops` asks you before Claude drops a partitioned test database:
   `MIX_ENV=test MIX_TEST_PARTITION=<suffix> mix ecto.drop`, run as the whole
   command, when every `database:` in `config/test.exs` reads
