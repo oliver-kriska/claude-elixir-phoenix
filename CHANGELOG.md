@@ -13,6 +13,11 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The monthly cassette regeneration skips comment lines in its package list and no longer
+  writes empty cassettes when a hex.pm request fails. Its first run produced 15 cassettes
+  named after comment words and 109 empty files; failed captures now leave nothing behind
+  and are counted in the job summary.
+
 ## [3.3.0] - 2026-12-08
 
 Security hardening across deps-audit, rewrite and the Amp watch-pr plugin; `block-dangerous-ops` can ask before dropping a partitioned test database.

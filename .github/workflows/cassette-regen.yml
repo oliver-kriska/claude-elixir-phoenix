@@ -47,23 +47,29 @@ jobs:
           fi
 
           updated=0
-          while IFS= read -r line; do
-            pkg=$(echo "${line}" | awk '{print $1}')
-            ver=$(echo "${line}" | awk '{print $2}')
-            [ -z "${pkg}" ] && continue
-            bash lab/deps-audit/capture.sh \
-              "${pkg}" "${ver}" \
-              || echo "::warning::capture failed for ${pkg} ${ver}"
-            updated=$((updated + 1))
+          failed=0
+          while read -r pkg ver _; do
+            # Blank lines and '#' comments are not packages.
+            case "${pkg}" in '' | '#'*) continue ;; esac
+            if bash lab/deps-audit/capture.sh "${pkg}" "${ver}"; then
+              updated=$((updated + 1))
+            else
+              failed=$((failed + 1))
+              echo "::warning::capture failed for ${pkg} ${ver}"
+            fi
+            # hex.pm allows 100 unauthenticated API requests a minute.
+            sleep 1.5
           done < "${seed_list}"
 
           echo "updated_count=${updated}" >> "${GITHUB_OUTPUT}"
+          echo "failed_count=${failed}" >> "${GITHUB_OUTPUT}"
 
       - name: Detect cassette drift
         id: drift
         run: |
           # Diff the cassettes dir; empty diff means no PR needed
-          if git diff --quiet lab/deps-audit/test-assets/hex-api-cassettes/; then
+          # status, not diff: a newly captured cassette is untracked.
+          if [ -z "$(git status --porcelain -- lab/deps-audit/test-assets/hex-api-cassettes/)" ]; then
             echo "drift=false" >> "${GITHUB_OUTPUT}"
             echo "No cassette drift this run."
           else
@@ -107,7 +113,8 @@ jobs:
           {
             echo "## Cassette regeneration summary"
             echo
-            echo "- Packages processed: ${{ steps.regen.outputs.updated_count }}"
+            echo "- Packages captured: ${{ steps.regen.outputs.updated_count }}"
+            echo "- Captures failed: ${{ steps.regen.outputs.failed_count }}"
             echo "- Drift detected: ${{ steps.drift.outputs.drift }}"
             if [ "${{ steps.drift.outputs.drift }}" = "true" ] && [ "${{ steps.open_pr.outcome }}" = "failure" ]; then
               echo "- **PR creation FAILED (likely 403).** Cassettes uploaded as"

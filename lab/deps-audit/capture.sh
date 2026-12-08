@@ -20,6 +20,16 @@ if [ -z "${pkg}" ]; then
   exit 2
 fi
 
+# Both values become file names and URL path segments.
+if ! [[ "${pkg}" =~ ^[a-z][a-z0-9_]*$ ]]; then
+  echo "capture: not a Hex package name: ${pkg}" >&2
+  exit 2
+fi
+if [ -n "${ver}" ] && ! [[ "${ver}" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?$ ]]; then
+  echo "capture: not a version: ${ver}" >&2
+  exit 2
+fi
+
 # Resolve cassettes dir relative to this script
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 OUT_DIR="${SCRIPT_DIR}/test-assets/hex-api-cassettes"
@@ -32,24 +42,38 @@ if [ ! -f "${META}" ]; then
   echo '{"files": {}}' > "${META}"
 fi
 
+# fetch URL FILE writes the pretty-printed JSON body to FILE, or leaves FILE
+# untouched and fails. A failed curl in a pipe into jq still exits 0 and
+# leaves an empty file, so the body is checked before it replaces FILE.
+# --retry covers hex.pm's 429 rate limit.
+fetch() {
+  local url="$1" dest="$2" raw="$2.raw" tmp="$2.tmp"
+  if curl -fsSL --retry 3 --retry-delay 10 "${url}" -o "${raw}" \
+    && jq -e 'type == "object"' "${raw}" >/dev/null 2>&1 \
+    && jq '.' "${raw}" > "${tmp}" && [ -s "${tmp}" ]; then
+    mv "${tmp}" "${dest}"
+    rm -f "${raw}"
+    return 0
+  fi
+  rm -f "${raw}" "${tmp}"
+  return 1
+}
+
 pkg_cassette="${pkg}.packages.json"
 pkg_url="https://hex.pm/api/packages/${pkg}"
 
-if ! curl -fsSL "${pkg_url}" | jq '.' > "${OUT_DIR}/${pkg_cassette}.tmp" 2>/dev/null; then
+if ! fetch "${pkg_url}" "${OUT_DIR}/${pkg_cassette}"; then
   echo "capture: failed to fetch ${pkg_url}" >&2
-  rm -f "${OUT_DIR}/${pkg_cassette}.tmp"
   exit 1
 fi
-mv "${OUT_DIR}/${pkg_cassette}.tmp" "${OUT_DIR}/${pkg_cassette}"
 
+status=0
 if [ -n "${ver}" ]; then
   rel_cassette="${pkg}.releases.${ver}.json"
   rel_url="https://hex.pm/api/packages/${pkg}/releases/${ver}"
-  if curl -fsSL "${rel_url}" | jq '.' > "${OUT_DIR}/${rel_cassette}.tmp" 2>/dev/null; then
-    mv "${OUT_DIR}/${rel_cassette}.tmp" "${OUT_DIR}/${rel_cassette}"
-  else
-    echo "capture: failed to fetch ${rel_url} (continuing)" >&2
-    rm -f "${OUT_DIR}/${rel_cassette}.tmp"
+  if ! fetch "${rel_url}" "${OUT_DIR}/${rel_cassette}"; then
+    echo "capture: failed to fetch ${rel_url}" >&2
+    status=1
   fi
 fi
 
@@ -96,3 +120,4 @@ meta_path.write_text(json.dumps(meta, indent=2, sort_keys=True) + "\n")
 PY
 
 echo "capture: ${pkg} ${ver:-(no version)} → ${OUT_DIR}"
+exit "${status}"
