@@ -16,7 +16,9 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The monthly cassette regeneration skips comment lines in its package list and no longer
   writes empty cassettes when a hex.pm request fails. Its first run produced 15 cassettes
   named after comment words and 109 empty files; failed captures now leave nothing behind
-  and are counted in the job summary.
+  and are counted in the job summary. The package list drops four entries hex.pm can't
+  serve: `eex` (ships with Elixir), `oban_web` (private repo), `gzip 0.7.0` and
+  `geo_postgis 3.5.1`.
 
 ## [3.3.0] - 2026-12-08
 
