@@ -297,7 +297,8 @@ change that ships without them loses that permanently. See
 
 - `PreToolUse` (Bash): Block destructive operations (`mix ecto.reset/drop`, `git push --force`,
   `MIX_ENV=prod` with any task but the release build steps, `pkill`/`killall` naming a BEAM process)
-  before execution; also greps the local script a command runs (`bash x.sh`, `./x.sh`, `dir/x.sh`)
+  before execution. A lone `MIX_ENV=test MIX_TEST_PARTITION=<suffix> mix ecto.drop` gets `"ask"` instead
+  when every test.exs `database:` reads the suffix and the mode isn't bypassPermissions/dontAsk. Also greps the local script a command runs (`bash x.sh`, `./x.sh`, `dir/x.sh`)
   for the `MIX_ENV=prod` and pattern-kill denials, failing open on a missing or unreadable file
 - `PreToolUse` (Bash, `"if": "Bash(*mix *)"`): `deps-audit-gate.sh` — judges every mix command that fetches deps
   (`deps.get/update/compile`, `igniter.install`, `mix do` chains, any mix.exs alias reaching them, e.g. `mix setup`; others exit silently).

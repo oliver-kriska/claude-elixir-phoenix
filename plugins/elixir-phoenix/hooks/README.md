@@ -31,7 +31,7 @@ produces a hook that runs correctly and is read by nobody.
 
 | Event | How to reach Claude | How to reach the user | Notes |
 |---|---|---|---|
-| `PreToolUse` | `permissionDecision` + `additionalContext` (JSON) | `permissionDecisionReason` | `additionalContext` survives a blocked call (CC 2.1.110+) |
+| `PreToolUse` | `permissionDecision` + `additionalContext` (JSON) | `permissionDecisionReason` | `additionalContext` survives a blocked call (CC 2.1.110+). `"ask"` prompts the user in default/auto mode and denies in `-p`; its behaviour under `bypassPermissions` is undocumented, so gate an `ask` on `permission_mode` and deny otherwise |
 | `PostToolUse` | **exit 2 + stderr** | — | Plain stdout is **verbose-mode only** |
 | `PostToolUseFailure` | `hookSpecificOutput.additionalContext` | — | |
 | `UserPromptSubmit` | **stdout** (injected) or `additionalContext` | — | **Never exit 2** — it erases the user's prompt |

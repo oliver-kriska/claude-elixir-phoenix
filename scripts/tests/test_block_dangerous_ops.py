@@ -280,3 +280,47 @@ def test_shell_regression_suite_passes() -> None:
         ["bash", str(SHELL_SUITE)], text=True, capture_output=True, check=False
     )
     assert result.returncode == 0, result.stdout[-3000:] + result.stderr[-2000:]
+
+
+PARTITION_DROP = "MIX_ENV=test MIX_TEST_PARTITION=w1 mix ecto.drop"
+CODEX_HOOK = ROOT / "targets" / "codex" / "hooks" / "scripts" / "block-dangerous-ops.sh"
+
+
+def _raw_decision(hook: Path, project: Path, mode: str) -> str | None:
+    payload = {
+        "tool_name": "Bash",
+        "tool_input": {"command": PARTITION_DROP},
+        "cwd": str(project),
+        "permission_mode": mode,
+    }
+    result = subprocess.run(
+        [str(hook)],
+        input=json.dumps(payload),
+        text=True,
+        capture_output=True,
+        env={**os.environ, "CLAUDE_PROJECT_DIR": str(project)},
+        check=True,
+    )
+    if not result.stdout:
+        return None
+    return json.loads(result.stdout)["hookSpecificOutput"]["permissionDecision"]
+
+
+@pytest.fixture
+def partitioned(project: Path) -> Path:
+    config = project / "config"
+    config.mkdir()
+    (config / "test.exs").write_text(
+        'config :app, App.Repo, database: "app_test#{System.get_env("MIX_TEST_PARTITION")}"\n'
+    )
+    return project
+
+
+def test_partition_drop_asks_in_claude_code(partitioned: Path) -> None:
+    assert _raw_decision(HOOK, partitioned, "default") == "ask"
+    assert _raw_decision(HOOK, partitioned, "bypassPermissions") == "deny"
+
+
+def test_partition_drop_is_denied_by_the_codex_build(partitioned: Path) -> None:
+    # Codex hooks are not documented to prompt on "ask", so its copy never asks.
+    assert _raw_decision(CODEX_HOOK, partitioned, "default") == "deny"
