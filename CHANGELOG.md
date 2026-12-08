@@ -11,6 +11,14 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+### Fixed
+
+## [3.3.0] - 2026-12-08
+
+Security hardening across deps-audit, rewrite and the Amp watch-pr plugin; `block-dangerous-ops` can ask before dropping a partitioned test database.
+
+### Changed
+
 - Pinned the Markdown linter's transitive `katex` to `^0.18.2` with an npm override. Its own dependency range stops at 0.16, which has a prototype-pollution advisory. Dev-only: nothing shipped changes.
 - Updated the Markdown linter's transitive `minimatch` to 11.0.11 for a low-severity cache-key advisory (Dependabot #24). Dev-only.
 - `block-dangerous-ops` asks you before Claude drops a partitioned test database:
