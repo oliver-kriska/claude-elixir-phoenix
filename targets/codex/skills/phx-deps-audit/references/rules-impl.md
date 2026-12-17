@@ -89,7 +89,8 @@ Detects dynamic code evaluation called outside a function body. Uses
 `Code.string_to_quoted/2` to get an AST and walks it.
 
 ```bash
-rule_2_eval() {
+rule_2_eval() (
+  set -o pipefail
   local pkg="$1" ver="$2" dir="$3"
 
   find "${dir}" -name '*.ex' -o -name '*.exs' | while read -r file; do
@@ -119,13 +120,13 @@ rule_2_eval() {
         end
       end
       scan.(ast, scan)
-    " -- "${file}" 2>/dev/null \
+    " -- "${file}" \
     | while IFS='|' read -r line snippet message; do
         emit "${pkg}" "${ver}" 2 "block" \
-          "${file#${dir}/}" "${line}" "${snippet}" "${message}"
-      done
-  done
-}
+          "${file#${dir}/}" "${line}" "${snippet}" "${message}" || return 3
+      done || return 3
+  done || return 3
+)
 ```
 
 **FP rate:** ~1%. Legit eval at module scope is almost never seen; macros
@@ -140,7 +141,8 @@ Compile-time means: inside `defmacro`, `__before_compile__`,
 different match patterns.
 
 ```bash
-rule_3_compile_exec() {
+rule_3_compile_exec() (
+  set -o pipefail
   local pkg="$1" ver="$2" dir="$3"
 
   find "${dir}" -name '*.ex' -o -name '*.exs' | while read -r file; do
@@ -177,13 +179,13 @@ rule_3_compile_exec() {
 
       # Top-level expressions in a module body run at compile time
       scan.(ast, true, scan)
-    " -- \"${file}\" 2>/dev/null \
+    " -- \"${file}\" \
     | while IFS='|' read -r line snippet message; do
         emit \"${pkg}\" \"${ver}\" 3 \"block\" \
-          \"${file#${dir}/}\" \"${line}\" \"${snippet}\" \"${message}\"
-      done
-  done
-}
+          \"${file#${dir}/}\" \"${line}\" \"${snippet}\" \"${message}\" || return 3
+      done || return 3
+  done || return 3
+)
 ```
 
 **FP rate:** ~3%. Some legit build-tool packages (`make`-style wrappers)
@@ -197,7 +199,8 @@ Unsafe deserialization (CVE-2026-21619 in hex_core itself). Detect calls to
 `:erlang.binary_to_term/1` without `[:safe]` in the second arg.
 
 ```bash
-rule_4_binary_to_term() {
+rule_4_binary_to_term() (
+  set -o pipefail
   local pkg="$1" ver="$2" dir="$3"
 
   find "${dir}" -name '*.ex' -o -name '*.exs' | while read -r file; do
@@ -223,13 +226,13 @@ rule_4_binary_to_term() {
         end
       end
       scan.(ast, scan)
-    " -- \"${file}\" 2>/dev/null \
+    " -- \"${file}\" \
     | while IFS='|' read -r line snippet message; do
         emit \"${pkg}\" \"${ver}\" 4 \"block\" \
-          \"${file#${dir}/}\" \"${line}\" \"${snippet}\" \"${message}\"
-      done
-  done
-}
+          \"${file#${dir}/}\" \"${line}\" \"${snippet}\" \"${message}\" || return 3
+      done || return 3
+  done || return 3
+)
 ```
 
 **FP rate:** ~2%. Internal serialization formats sometimes pass trusted
@@ -388,6 +391,20 @@ counts. **FP rate:** ~1%.
 ## Master runner
 
 ```bash
+run_file_rules() {
+  local rule pid status=0
+  local -a pids=()
+  for rule in rule_1_bidi rule_2_eval rule_3_compile_exec rule_4_binary_to_term rule_7_base64; do
+    "$rule" "$@" &
+    pids+=("$!")
+  done
+  # A bare wait returns success even when a worker failed.
+  for pid in "${pids[@]}"; do
+    wait "$pid" || status=3
+  done
+  return "$status"
+}
+
 run_all_rules() {
   # Phase 2 differential mode: emit NEW findings to findings.jsonl AND
   # OLD findings to findings.old.jsonl in the same loop. When DIFFERENTIAL=0,
@@ -410,30 +427,12 @@ run_all_rules() {
 
       # --- NEW pass: emit to findings.jsonl ---
       FINDINGS_FILE="${FINDINGS_FILE:-${AUDIT_TMPDIR}/findings.jsonl}" \
-        rule_1_bidi              "${pkg}" "${new}" "${new_dir}" &
-      FINDINGS_FILE="${FINDINGS_FILE:-${AUDIT_TMPDIR}/findings.jsonl}" \
-        rule_2_eval              "${pkg}" "${new}" "${new_dir}" &
-      FINDINGS_FILE="${FINDINGS_FILE:-${AUDIT_TMPDIR}/findings.jsonl}" \
-        rule_3_compile_exec      "${pkg}" "${new}" "${new_dir}" &
-      FINDINGS_FILE="${FINDINGS_FILE:-${AUDIT_TMPDIR}/findings.jsonl}" \
-        rule_4_binary_to_term    "${pkg}" "${new}" "${new_dir}" &
-      FINDINGS_FILE="${FINDINGS_FILE:-${AUDIT_TMPDIR}/findings.jsonl}" \
-        rule_7_base64            "${pkg}" "${new}" "${new_dir}" &
-      wait
+        run_file_rules "${pkg}" "${new}" "${new_dir}" || return 3
 
       # --- OLD pass (differential mode): emit to findings.old.jsonl ---
       if [ "${differential}" = "1" ] && [ -n "${old_dir}" ] && [ -d "${old_dir}" ]; then
-        FINDINGS_FILE=${AUDIT_TMPDIR}/findings.old.jsonl \
-          rule_1_bidi              "${pkg}" "${old}" "${old_dir}" &
-        FINDINGS_FILE=${AUDIT_TMPDIR}/findings.old.jsonl \
-          rule_2_eval              "${pkg}" "${old}" "${old_dir}" &
-        FINDINGS_FILE=${AUDIT_TMPDIR}/findings.old.jsonl \
-          rule_3_compile_exec      "${pkg}" "${old}" "${old_dir}" &
-        FINDINGS_FILE=${AUDIT_TMPDIR}/findings.old.jsonl \
-          rule_4_binary_to_term    "${pkg}" "${old}" "${old_dir}" &
-        FINDINGS_FILE=${AUDIT_TMPDIR}/findings.old.jsonl \
-          rule_7_base64            "${pkg}" "${old}" "${old_dir}" &
-        wait
+        FINDINGS_FILE="${AUDIT_TMPDIR}/findings.old.jsonl" \
+          run_file_rules "${pkg}" "${old}" "${old_dir}" || return 3
       fi
 
       # Diff rules (intrinsically diff-aware — single pass).
@@ -442,7 +441,7 @@ run_all_rules() {
       # Hex API rules — package-scoped, not differential.
       rule_6_maintainer_change "${pkg}" "${old}" "${new}" "${new}"
       rule_8_typosquat         "${pkg}" "${new}"
-    done
+    done || return 3
 
   # Set-subtract NEW vs OLD into new_signals / info_signals / dropped_signals.
   if [ "${differential}" = "1" ]; then
@@ -466,9 +465,8 @@ change inside `emit()`.
 - **Rule 7 (base64)** is the dominant noise source. Always include `priv/`
   in the exclude list. Bumping threshold to 512 chars drops most legit
   embedded SVG.
-- **Rules 2 + 3** rely on `Code.string_to_quoted/2` — files with syntax
-  errors silently skip. This is acceptable (the package wouldn't compile
-  anyway). Log skipped files in `--verbose` mode for debugging.
+- **Rules 2–4** return 3 on a read or parse failure. Report incomplete
+  coverage and set `audit_passed` to `false` even if the findings file is empty.
 - **Rule 5** trips on `:path` deps used for monorepo umbrella apps. The
   intent of the rule is "dep added that bypasses Hex" — manual approval
   is reasonable when the user knows the path dep.

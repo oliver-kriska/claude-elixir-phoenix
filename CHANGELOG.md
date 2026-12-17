@@ -13,6 +13,11 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `/phx:deps-audit` reports an incomplete audit (exit 3) when a Mix worker
+  fails in rules 2–4. `/phx:deps-vet` stops before asking for a verdict.
+  This surfaces the read errors in #174 but leaves the underlying file and
+  module handling unresolved. Thanks @5avage for the reproduction.
+
 ## [3.3.0] - 2026-12-08
 
 Security hardening across deps-audit, rewrite and the Amp watch-pr plugin; `block-dangerous-ops` can ask before dropping a partitioned test database.
