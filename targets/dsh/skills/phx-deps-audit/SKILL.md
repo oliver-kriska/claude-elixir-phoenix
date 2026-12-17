@@ -98,6 +98,8 @@ Full catalogue (35 rules, MVP marked) in `references/heuristics.md`.
 Bash + `mix run -e` implementations for all 8 MVP rules in
 `references/rules-impl.md` (single-pass NEW + diff rules +
 Hex API rules, with `run_all_rules` master loop).
+If `run_all_rules` fails, report incomplete coverage, write the sidecar with
+`audit_passed: false` and exit 3. Never score partial results as clean.
 
 ### Step 4: External tool wrappers (parallel)
 
