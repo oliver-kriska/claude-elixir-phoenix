@@ -28,7 +28,7 @@
   "devDependencies": {
     "husky": "^9.0.0",
     "markdownlint-cli": "^0.50.1",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.16"
   },
   "repository": {
     "type": "git",
