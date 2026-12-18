@@ -115,6 +115,8 @@ rule_2_eval() (
             IO.puts(\"#{meta[:line]}|:erlang.apply|dynamic MFA at module scope\")
 
           {_, _, children} when is_list(children) -> Enum.each(children, &scan.(&1, scan))
+          # do/else blocks arrive as {:do, body} pairs inside keyword lists
+          {left, right} -> scan.(left, scan); scan.(right, scan)
           list when is_list(list) -> Enum.each(list, &scan.(&1, scan))
           _ -> :ok
         end
@@ -153,7 +155,7 @@ rule_3_compile_exec() (
       scan = fn ast, in_compile, scan ->
         case ast do
           # entering a function body — out of compile scope
-          {form, _, _} = node when form in [:def, :defp] -> :ok
+          {form, _, _} when form in [:def, :defp] -> :ok
 
           # entering a compile-time callback
           {form, _, children} when form in [:defmacro, :defmacrop] and is_list(children) ->
@@ -172,6 +174,8 @@ rule_3_compile_exec() (
 
           {_, _, children} when is_list(children) ->
             Enum.each(children, &scan.(&1, in_compile, scan))
+          # do/else blocks arrive as {:do, body} pairs inside keyword lists
+          {left, right} -> scan.(left, in_compile, scan); scan.(right, in_compile, scan)
           list when is_list(list) -> Enum.each(list, &scan.(&1, in_compile, scan))
           _ -> :ok
         end
@@ -179,10 +183,10 @@ rule_3_compile_exec() (
 
       # Top-level expressions in a module body run at compile time
       scan.(ast, true, scan)
-    " -- \"${file}\" \
+    " -- "${file}" \
     | while IFS='|' read -r line snippet message; do
-        emit \"${pkg}\" \"${ver}\" 3 \"block\" \
-          \"${file#${dir}/}\" \"${line}\" \"${snippet}\" \"${message}\" || return 3
+        emit "${pkg}" "${ver}" 3 "block" \
+          "${file#${dir}/}" "${line}" "${snippet}" "${message}" || return 3
       done || return 3
   done || return 3
 )
@@ -221,15 +225,17 @@ rule_4_binary_to_term() (
             end
 
           {_, _, children} when is_list(children) -> Enum.each(children, &scan.(&1, scan))
+          # do/else blocks arrive as {:do, body} pairs inside keyword lists
+          {left, right} -> scan.(left, scan); scan.(right, scan)
           list when is_list(list) -> Enum.each(list, &scan.(&1, scan))
           _ -> :ok
         end
       end
       scan.(ast, scan)
-    " -- \"${file}\" \
+    " -- "${file}" \
     | while IFS='|' read -r line snippet message; do
-        emit \"${pkg}\" \"${ver}\" 4 \"block\" \
-          \"${file#${dir}/}\" \"${line}\" \"${snippet}\" \"${message}\" || return 3
+        emit "${pkg}" "${ver}" 4 "block" \
+          "${file#${dir}/}" "${line}" "${snippet}" "${message}" || return 3
       done || return 3
   done || return 3
 )
