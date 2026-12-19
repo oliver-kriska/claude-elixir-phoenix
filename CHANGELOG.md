@@ -32,6 +32,9 @@ Security hardening across deps-audit, rewrite and the Amp watch-pr plugin; `bloc
 
 ### Fixed
 
+- `error-critic.sh` and `elixir-failure-hints.sh` no longer report a debugging
+  loop for a command that only mentions `mix`. They read the first line, ignore
+  a heredoc body, and count the failure only when the command that runs is `mix` (#171).
 - Security scan fixes:
   - The cassette and seed regeneration workflows no longer retain Git credentials after checkout. The PR action authenticates separately.
   - Matching webhooks restore a missing Amp PR watch lease and can advance a poll at most once per 30 seconds. Deliveries during a poll share one follow-up.
