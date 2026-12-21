@@ -13,12 +13,16 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- `/phx:deps-audit` rules 2–4 (`Code.eval_*`, compile-time `System.cmd`,
-  unsafe `binary_to_term`) now find calls inside `defmodule … do` bodies,
-  and rules 3–4 read source files again instead of failing on a quoted
-  path. Before, those rules reported no findings for any package (#174).
-  They also scan every file again: on Elixir versions where `mix run`
-  reads stdin, it swallowed the file list after the first file.
+## [3.3.1] - 2026-12-21
+
+If you relied on a clean `/phx:deps-audit` result, rerun the audit after updating. Earlier versions could miss findings in Elixir packages.
+
+### Fixed
+
+- `/phx:deps-audit` rules 2–4 now check calls inside `defmodule` bodies.
+  Rules 3 and 4 also read source files correctly again (#174, #179).
+- The audit now checks every file on Elixir versions where `mix run`
+  previously consumed the remaining file names after the first one.
 - `/phx:deps-audit` reports an incomplete audit (exit 3) when a Mix worker
   fails in rules 2–4. `/phx:deps-vet` stops before asking for a verdict.
   Thanks @5avage for the reproduction.
