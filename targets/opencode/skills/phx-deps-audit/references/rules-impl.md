@@ -88,6 +88,10 @@ rare; localization strings live in `.po` files (not scanned).
 Detects dynamic code evaluation called outside a function body. Uses
 `Code.string_to_quoted/2` to get an AST and walks it.
 
+Rules 2–4 read file names from a `find` pipe, so each `mix run` gets
+`< /dev/null`. Some Elixir versions read stdin and would consume the
+remaining names, leaving every file after the first unscanned.
+
 ```bash
 rule_2_eval() (
   set -o pipefail
@@ -122,7 +126,7 @@ rule_2_eval() (
         end
       end
       scan.(ast, scan)
-    " -- "${file}" \
+    " -- "${file}" < /dev/null \
     | while IFS='|' read -r line snippet message; do
         emit "${pkg}" "${ver}" 2 "block" \
           "${file#${dir}/}" "${line}" "${snippet}" "${message}" || return 3
@@ -183,7 +187,7 @@ rule_3_compile_exec() (
 
       # Top-level expressions in a module body run at compile time
       scan.(ast, true, scan)
-    " -- "${file}" \
+    " -- "${file}" < /dev/null \
     | while IFS='|' read -r line snippet message; do
         emit "${pkg}" "${ver}" 3 "block" \
           "${file#${dir}/}" "${line}" "${snippet}" "${message}" || return 3
@@ -232,7 +236,7 @@ rule_4_binary_to_term() (
         end
       end
       scan.(ast, scan)
-    " -- "${file}" \
+    " -- "${file}" < /dev/null \
     | while IFS='|' read -r line snippet message; do
         emit "${pkg}" "${ver}" 4 "block" \
           "${file#${dir}/}" "${line}" "${snippet}" "${message}" || return 3
