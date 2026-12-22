@@ -12,9 +12,8 @@ verbose, repetitive output that consumes context fast. This skill installs
 [rtk](https://github.com/rtk-ai/rtk) — a CLI proxy that filters tool output
 **before it lands in the transcript**.
 
-The filters short-circuit happy paths to a single line (`mix test: all pass`)
-while preserving full failure blocks, compile errors, and stack traces. Net win:
-5-15% per-session token reduction on mix-heavy workflows.
+Passing suites collapse to `mix test: all pass`. Runs with `==> app` banners
+keep per-app results because one green app can hide another app's failure.
 
 ## When to use
 
@@ -25,12 +24,14 @@ while preserving full failure blocks, compile errors, and stack traces. Net win:
 ## Iron Laws
 
 1. **NEVER strip critical signals** — compile errors (`** (CompileError)`,
-   `== Compilation error in`), test failures (`FAILURES`, `0 failures` — preserved
-   even on short-circuit), dialyzer warnings, and stack traces with `file:line` MUST
-   pass through unchanged
-2. **Verify after install** — run `rtk verify` (or `rtk verify --filter mix-test`) to
-   confirm the bundled test fixtures pass before declaring success
-3. **Never overwrite existing `.rtk/filters.toml`** — diff and merge instead
+   `== Compilation error in`), test failures (`FAILURES`, `Result: 1/2 passed`,
+   `Failed:`), dialyzer warnings, and project stack frames with `file:line`
+   MUST remain visible. Always check the exit code, even after a green summary.
+2. **Verify with a real command** — `rtk verify` skips global filters' inline
+   tests; run `rtk mix test` in a throwaway `mix new` probe project (green and
+   failing cases) before declaring global setup complete
+3. **Never overwrite existing `filters.toml`** — diff and merge instead, and
+   re-run `rtk trust --yes` after every edit (never run `rtk untrust` casually)
 
 ## Workflow
 
@@ -41,57 +42,83 @@ which rtk && rtk --version
 ```
 
 Read `references/install.md` if rtk is missing — covers
-homebrew install + shell hook setup.
+homebrew install + Claude Code `PreToolUse` hook setup.
 
-### Step 2: Seed `.rtk/filters.toml`
+### Step 2: Install globally (default)
 
-Reference filters live at `references/rtk-filters.toml`. Six
-production-tested filters covering:
+Project-local `.rtk/filters.toml` is typically untracked or excluded via
+`.git/info/exclude`, so git worktrees miss it and RTK tracks trust per absolute
+path. Install to the global file instead:
 
-- **`mix-test`** — short-circuits all-pass, preserves failure blocks + compile errors
-- **`mix-credo`** — collapses clean runs, preserves violation blocks
-- **`mix-dialyzer`** — drops PLT progress, keeps warnings + summary
-- **`mix-deps-get`** — collapses unchanged package lists
-- **`mix-ecto-migrate`** — strips compile prefix, short-circuits "already up"
-- **`mix-compile`** — handles parallel worker prefixes (`N>`) and MIX_ENV
+- **macOS**: `~/Library/Application Support/rtk/filters.toml` (RTK messages say
+  `~/.config/rtk/filters.toml`, which is not loaded on macOS)
+- **Linux**: `${XDG_CONFIG_HOME:-$HOME/.config}/rtk/filters.toml`
 
-Run this if the project has no `.rtk/filters.toml` yet:
+Use `references/rtk-filters.toml`. Its `mix-test` rule
+recognizes both `Result: 2 passed` and `Result: 2 passed (1 doctest, 1 test)`
+on Elixir 1.20, plus earlier `0 failures` summaries.
+
+If the global file does not exist yet:
 
 ```bash
-mkdir -p .rtk
-cp "references/rtk-filters.toml" .rtk/filters.toml
+case "$(uname -s)" in
+  Darwin) GLOBAL="$HOME/Library/Application Support/rtk/filters.toml" ;;
+  Linux) GLOBAL="${XDG_CONFIG_HOME:-$HOME/.config}/rtk/filters.toml" ;;
+esac
+(umask 077 && mkdir -p "$(dirname "$GLOBAL")" && cp -n "references/rtk-filters.toml" "$GLOBAL")
 ```
 
-Read both files if one already exists. Present a diff to the user. Merge only
-the filters they don't already have.
+For upgrades, diff same-name filters too. Offer to merge the new `mix-test`
+rules while preserving customizations. Check each worktree's `.rtk/filters.toml`:
+a trusted local rule overrides the global one. Update stale copies with approval.
+
+Trust the reviewed global file from a fresh directory so RTK cannot also
+trust a project file:
+
+```bash
+trust_dir=$(mktemp -d) && (cd "$trust_dir" && rtk trust --yes) && rmdir "$trust_dir"
+```
+
+Trust is pinned to the file's sha256. Repeat after edits. For intentional
+project overrides, review both files before running `rtk trust` in the project.
+`rtk untrust` in any directory also revokes global trust.
 
 ### Step 3: Verify filters work
 
+`rtk verify` does **not** run inline tests for global filters. Prove the global
+setup is active with a real command in a throwaway `mix new` project:
+
 ```bash
-rtk verify                       # runs all embedded [[tests.*]] fixtures
-rtk verify --filter mix-test     # one filter only
+probe=$(mktemp -d)
+mix new "$probe/rtk_probe"
+(cd "$probe/rtk_probe" && rtk mix test)   # expect: mix test: all pass
 ```
 
-Check that all report "passed". Flag and stop if any fail — usually means the
-user has a custom rtk version with regex differences.
+Break one assertion in `test/rtk_probe_test.exs`, re-run `rtk mix test`, and
+confirm the full failure block (assertion, code, left/right, stacktrace) is
+preserved. Delete `"$probe"` when done.
 
-### Step 4: Confirm shell hook
+Repeat `rtk mix test` in the affected worktree. For trusted project-local
+overrides, `rtk verify` runs embedded `[[tests.*]]` fixtures.
 
-Run `rtk init zsh` (or `rtk init bash`) to install the transparent rewrite hook
-that turns `mix X` into `rtk mix X`. Re-running is safe (idempotent). Skip this
-step and `mix` calls run unfiltered.
+### Step 4: Confirm Claude Code hook
+
+In Claude Code, merge `rtk hook claude` into the existing `PreToolUse` Bash
+hooks in `settings.json`. See `references/install.md` for
+the snippet. Without the hook, prefix commands explicitly: `rtk mix test`.
 
 ## Customization
 
 Add custom regex patterns to `strip_lines_matching` for project-specific noise
 sources (e.g., third-party hex deps spamming stack traces). See the inline
-example in `references/rtk-filters.toml` lines 57-59.
+example under `filters.mix-test` in `references/rtk-filters.toml`.
 
 ## What this is NOT
 
-- **Not a hook** — Claude Code's `PostToolUse` hooks fire after the tool result
-  is in the transcript and cannot shrink it. rtk works at the subprocess layer
-  (the only layer where transcript-shortening is possible).
+- **Not a `PostToolUse` hook** — Claude Code's `PostToolUse` hooks fire after the
+  tool result is in the transcript and cannot shrink it. rtk rewrites via a
+  `PreToolUse` hook and filters at the subprocess layer (the only layer where
+  transcript-shortening is possible).
 - **Not project-analysis** — the bundled filter set is universal across Phoenix
   projects. No `mix.exs` inspection needed.
 - **Not telemetry** — rtk has telemetry off by default (`enabled = false` in
@@ -100,5 +127,5 @@ example in `references/rtk-filters.toml` lines 57-59.
 ## References
 
 - `references/rtk-filters.toml` — bundled filter set
-- `references/install.md` — rtk install + shell hook setup
+- `references/install.md` — rtk install + Claude Code hook setup
 - [rtk on GitHub](https://github.com/rtk-ai/rtk)

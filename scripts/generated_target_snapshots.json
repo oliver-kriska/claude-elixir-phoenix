@@ -4,27 +4,27 @@
     "amp": {
       "entries": 300,
       "files": 200,
-      "sha256": "29b42200ef2464b206313357004fd5c4d654c91ddb7f309c9f10bed9ebbdd43d"
+      "sha256": "7a717ffc0de26043ebdcb349d71710c6361e1f9b3642ed19a20382e3e4c79fe5"
     },
     "codex": {
       "entries": 305,
       "files": 202,
-      "sha256": "bd6fba713e74676f3ec1492164ff53d3a2e598500ee6324afd2a1be3b9a5ad19"
+      "sha256": "966c7c193e9a7155bd65f6a1f64c3980fa84b4f6c28a403cdfc7a3466411830f"
     },
     "dsh": {
       "entries": 299,
       "files": 199,
-      "sha256": "c67a4dbc36179a2850e3cb2401e3815b784f7faf60144cf30ecb61efc272b9f1"
+      "sha256": "ec4f67ffbbb8a23c7c9d05f19ac6b5accc3a80bff586549cfee9e707e7a12065"
     },
     "opencode": {
       "entries": 299,
       "files": 199,
-      "sha256": "00084fbfbb2185760e35e0276bd7af82a4aef2825eaf0ca1bbcf1dab45b8ab81"
+      "sha256": "aa045af485914d2fb3fb3d8fd89edb40fc7df5677208073bbb9c8c92148a881a"
     },
     "pi": {
       "entries": 300,
       "files": 200,
-      "sha256": "f09005cdfbc2238eb7484a78ba6d184334bf69682bbb3cf566d9c78d351fe45d"
+      "sha256": "60d8bcef351f9a41271ba5cc29f5cc096165fc81c32e60e2df28285a13aa83c9"
     }
   }
 }
