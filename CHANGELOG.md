@@ -18,7 +18,7 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - The `mix test` filter now recognizes passing Elixir 1.20 suites with or without doctests.
-  It keeps per-app summaries, setup failures and warnings-as-errors aborts visible instead of reporting the whole run as passing.
+  It keeps per-app summaries, setup failures, coverage failures and warnings-as-errors aborts visible instead of reporting the whole run as passing.
 
 ## [3.3.1] - 2026-12-21
 

@@ -90,6 +90,7 @@ def test_no_rust_regex_backreferences() -> None:
     [
         "1 test, 1 failure",
         "Result: 0/1 passed\nFailed: 1 test",
+        "Coverage test failed, threshold not met:",
         "== Compilation error in file lib/example.ex ==",
         "ERROR! Test suite aborted after successful execution due to warnings",
     ],

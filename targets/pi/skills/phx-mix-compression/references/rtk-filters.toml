@@ -28,8 +28,8 @@ filter_stderr = true
 # RTK matches even on nonzero exit. An umbrella app's success says nothing
 # about its siblings, so keep per-app summaries whenever a banner is present.
 match_output = [
-  { pattern = '(?m)^\d+ [^\n]*, 0 failures\b', message = "mix test: all pass", unless = '(?m)^==> |^ERROR!|^Failed:|^== Compilation error|^\*\* \(|\b[1-9]\d* (?:failures?|invalid)\b' },
-  { pattern = '(?m)^Result: \d+ passed(?: \([^)\n]*\))?(?:, \d+ (?:skipped|excluded))*[ \t]*$', message = "mix test: all pass", unless = '(?m)^==> |^ERROR!|^Failed:|^== Compilation error|^\*\* \(|\b[1-9]\d* (?:failures?|invalid)\b' },
+  { pattern = '(?m)^\d+ [^\n]*, 0 failures\b', message = "mix test: all pass", unless = '(?m)^==> |^ERROR!|^Failed:|^Coverage test failed|^== Compilation error|^\*\* \(|\b[1-9]\d* (?:failures?|invalid)\b' },
+  { pattern = '(?m)^Result: \d+ passed(?: \([^)\n]*\))?(?:, \d+ (?:skipped|excluded))*[ \t]*$', message = "mix test: all pass", unless = '(?m)^==> |^ERROR!|^Failed:|^Coverage test failed|^== Compilation error|^\*\* \(|\b[1-9]\d* (?:failures?|invalid)\b' },
 ]
 
 replace = [
@@ -124,6 +124,11 @@ expected = "==> bad\nResult: 0/1 passed\nFailed: 1 test\n==> good\nResult: 2 pas
 name = "legacy umbrella with a failing app"
 input = "==> bad\n1 test, 1 failure\n==> good\n2 tests, 0 failures"
 expected = "==> bad\n1 test, 1 failure\n==> good\n2 tests, 0 failures"
+
+[[tests.mix-test]]
+name = "coverage threshold failure after passing tests"
+input = "Result: 2 passed\nCoverage test failed, threshold not met:\n    Coverage:    0.00%\n    Threshold:  90.00%"
+expected = "Result: 2 passed\nCoverage test failed, threshold not met:\n    Coverage:    0.00%\n    Threshold:  90.00%"
 
 [[tests.mix-test]]
 name = "warnings abort after successful execution"
