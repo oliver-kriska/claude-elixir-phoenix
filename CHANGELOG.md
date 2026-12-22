@@ -11,6 +11,12 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+### Fixed
+
+## [3.3.2] - 2026-12-22
+
+### Changed
+
 - `/phx:mix-compression` now installs RTK filters globally so new worktrees inherit them.
   It covers the Claude Code hook, trust after edits, and upgrades that preserve local overrides.
   Thanks @sergiobuilds (#170, #183).

@@ -9,7 +9,7 @@
     "codex": {
       "entries": 305,
       "files": 202,
-      "sha256": "3228a793c18159d44e226233f0fc7bc5e011bc47b2d10dd0b9ce8b19fd79c5cb"
+      "sha256": "e87d6ddb7a58b4cfc922e0788463fde37b35d75e22fde28fecf6555bc2e6f670"
     },
     "dsh": {
       "entries": 299,
@@ -24,7 +24,7 @@
     "pi": {
       "entries": 300,
       "files": 200,
-      "sha256": "df6156950a2dd102cecba0892935cafc843fa16a95f70d97ec1254a75298fc87"
+      "sha256": "fd811cf2c6a1783f873aef439ee78c49e95dabfe8755485366d7554b1e18f242"
     }
   }
 }
