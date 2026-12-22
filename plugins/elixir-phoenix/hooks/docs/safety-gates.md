@@ -297,6 +297,16 @@ past it.
 the hook runs. For `name@github:org/repo` (also `@git:`, `@path:`) arguments,
 Rule 5 takes the pin from the argument instead.
 
+### Long commands
+
+The hook has a 5s timeout, and Claude Code runs the command when a hook doesn't
+answer in time. A slow scan is therefore a bypass, not only a delay. Until
+v3.3.4 the gate cut each `mix <task>` off the front of the whole command, which
+is quadratic in bash: a 64 KB heredoc took about 3s, and 16 KB that repeated
+`mix deps.update` took over 12s (#184). It now visits each word once, so the
+time grows with the length of the command. Fixture 30 in
+`lab/deps-audit/smoke-test/gate-test.sh` fails if a long command passes 5s.
+
 ### Branch-pinned git deps
 
 `mix deps.update` on a git dep pinned to a branch, or to no ref, pulls new

@@ -50,6 +50,17 @@ refute_gate() {
   fi
 }
 
+# Assert the gate finished inside its hooks.json timeout. $1 = name, $2 = seconds.
+assert_fast() {
+  if [ "$2" -lt 5 ]; then
+    echo "  $(green 'ok'  ) gate:$1 finished in under 5s"
+    gate_pass=$((gate_pass + 1))
+  else
+    echo "  $(red 'fail') gate:$1 took $2s, past the 5s hook timeout"
+    gate_fail=$((gate_fail + 1))
+  fi
+}
+
 # Rule 5 fixture: clean mix.lock, a base commit whose mix.exs has only Hex
 # deps, then the working-tree mix.exs replaced with $2 (deps list body).
 # $3 = hex_vet.exs content ("" = no ledger). Gate diffs against HEAD.
@@ -388,6 +399,50 @@ fixture_29_mix_do_and_spaced_tuple() {
   rm -rf "$d"
 }
 
+# ───── Fixture 30: long_commands_stay_fast ─────
+# The hook has a 5s timeout and Claude Code runs the command when it expires, so
+# a slow scan is a bypass (#184). The fetch comes last: the gate must read past
+# the long text and still block.
+fixture_30_long_commands_stay_fast() {
+  local d filler lines start
+  d=$(make_rule5_dir "30_long" '' "$LEDGER_NO_POLICY")
+  filler=$(head -c 98304 /dev/zero | tr '\0' 'x')
+  start=$SECONDS
+  run_gate "$d" "cat > f <<EOF"$'\n'"$filler"$'\n'"EOF"$'\n'"mix igniter.install evil@github:org/evil"
+  assert_gate "30_long_line_blocks" 2 '/phx:deps-vet evil github:org/evil'
+  assert_fast "30_long_line" $((SECONDS - start))
+
+  lines=$(yes 'mix deps.update foo' | head -n 800)
+  start=$SECONDS
+  run_gate "$d" "cat > f <<EOF"$'\n'"$lines"$'\n'"EOF"$'\n'"mix igniter.install evil@github:org/evil"
+  assert_gate "30_many_tasks_blocks" 2 '/phx:deps-vet evil github:org/evil'
+  assert_fast "30_many_tasks" $((SECONDS - start))
+  rm -rf "$d"
+}
+
+# ───── Fixture 31: task_boundaries ─────
+# An empty `mix do` crashed the gate on macOS bash 3.2, which skipped it; a
+# closing quote hid the task of a one-part `mix do`; and a second `mix` inside
+# the arguments must not hide the pin after it.
+fixture_31_task_boundaries() {
+  local d
+  d=$(make_rule5_dir "31_bounds" '      {:my_dep, github: "org/repo"}' "$LEDGER_NO_POLICY")
+  run_gate "$d" "mix do; mix deps.get"
+  assert_gate "31_empty_do_blocks" 2 'BLOCKED'
+  run_gate "$d" 'bash -c "mix do deps.get"'
+  assert_gate "31_quoted_do_blocks" 2 'BLOCKED'
+  run_gate "$d" "mix test;mix deps.get"
+  assert_gate "31_no_space_separator_blocks" 2 'BLOCKED'
+  run_gate "$d" "mix test; echo deps.get"
+  assert_gate "31_other_command_silent" 0 '^$'
+  refute_gate "31_other_command_silent_no_output" '.'
+  rm -rf "$d"
+  d=$(make_rule5_dir "31_nested" '' "$LEDGER_NO_POLICY")
+  run_gate "$d" "mix igniter.install foo mix evil@github:org/evil"
+  assert_gate "31_nested_mix_keeps_pin" 2 '/phx:deps-vet evil github:org/evil'
+  rm -rf "$d"
+}
+
 main() {
   echo "Gate smoke tests (deps-audit-gate.sh):"
   fixture_15_commented_policy
@@ -405,6 +460,8 @@ main() {
   fixture_27_igniter_install
   fixture_28_branch_pin_update_warns
   fixture_29_mix_do_and_spaced_tuple
+  fixture_30_long_commands_stay_fast
+  fixture_31_task_boundaries
   echo
   echo "gate-test: ${gate_pass} pass, ${gate_fail} fail"
   [ "$gate_fail" -eq 0 ]

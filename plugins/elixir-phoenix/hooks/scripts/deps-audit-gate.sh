@@ -78,59 +78,109 @@ alias_fetches_deps() {
   return 1
 }
 
-# The text after a task name, up to the next shell separator.
-task_args() {
-  local rest="${1%%[;&|]*}"
-  printf '%s' "${rest%%$'\n'*}"
-}
-
 # Walk every `mix <task>` in the command. Sets FETCHES_DEPS, plus the arguments
 # of a direct `mix deps.update` (branch-pin warning) and `mix igniter.install`
 # (whose new dep isn’t in mix.exs until the command runs).
+#
+# Visit each word once. Cutting matches off the front of the whole command is
+# quadratic in bash, and a gate that outruns its timeout lets the command through.
 FETCHES_DEPS=false
 DEPS_UPDATE=false
 UPDATE_ARGS=""
 IGNITER_ARGS=""
-re_task='(^|[^[:alnum:]_.-])mix[[:space:]]+([a-z][a-z0-9_.]*)'
-rest="$COMMAND"
-while [[ $rest =~ $re_task ]]; do
-  task=${BASH_REMATCH[2]}
-  rest=${rest#*"${BASH_REMATCH[0]}"}
-  case "$task" in
-    deps.get|deps.compile) FETCHES_DEPS=true ;;
+DO_ARGS=""
+CHECKED_TASKS=" "
+
+note_task() {
+  case "$1" in
+    deps.get|deps.compile|igniter.install) FETCHES_DEPS=true ;;
     deps.update)
       FETCHES_DEPS=true
       DEPS_UPDATE=true
-      UPDATE_ARGS+=" $(task_args "$rest")"
       ;;
-    igniter.install)
-      FETCHES_DEPS=true
-      IGNITER_ARGS+=" $(task_args "$rest")"
+    *)
+      $FETCHES_DEPS && return
+      [[ "$CHECKED_TASKS" == *" $1 "* ]] && return
+      CHECKED_TASKS+="$1 "
+      alias_fetches_deps "$1" 0 && FETCHES_DEPS=true
       ;;
-    do)
-      # `mix do deps.get, compile` / `mix do deps.get + compile`: each
-      # comma- or plus-separated part starts with a task of its own.
-      do_args=$(task_args "$rest")
-      IFS=',' read -ra do_parts <<<"${do_args//+/,}"
-      for part in "${do_parts[@]}"; do
-        read -r sub sub_args <<<"$part"
-        case "${sub:-}" in
-          '') ;;
-          deps.get|deps.compile) FETCHES_DEPS=true ;;
-          deps.update)
-            FETCHES_DEPS=true
-            DEPS_UPDATE=true
-            UPDATE_ARGS+=" ${sub_args:-}"
-            ;;
-          igniter.install)
-            FETCHES_DEPS=true
-            IGNITER_ARGS+=" ${sub_args:-}"
-            ;;
-          *) alias_fetches_deps "$sub" 0 && FETCHES_DEPS=true ;;
-        esac
-      done
-      ;;
-    *) alias_fetches_deps "$task" 0 && FETCHES_DEPS=true ;;
+  esac
+}
+
+re_arg='^[^;&|]*'
+
+# Append a word to the arguments of every open task. Arguments run to the next
+# shell separator or the end of the line.
+collect_arg() {
+  local arg
+  [[ $1 =~ $re_arg ]]
+  arg=${BASH_REMATCH[0]}
+  $in_update && UPDATE_ARGS+=" $arg"
+  $in_igniter && IGNITER_ARGS+=" $arg"
+  $in_do && DO_ARGS+=" $arg"
+  [[ "$arg" == "$1" ]] || close_args
+}
+
+close_args() {
+  in_update=false
+  in_igniter=false
+  in_do=false
+}
+
+re_mix='(^|[^[:alnum:]_.-])mix$'
+re_name='^[a-z][a-z0-9_.]*'
+after_mix=false  # carries over line ends: whitespace after mix may be a newline
+while IFS= read -r line || [[ -n "$line" ]]; do
+  $after_mix || [[ "$line" == *mix* ]] || continue
+  close_args
+  IFS=$' \t\r\v\f' read -r -a words <<< "$line"
+  for word in "${words[@]+"${words[@]}"}"; do
+    [[ -n "$word" ]] || continue
+    task=""
+    if $after_mix; then
+      after_mix=false
+      [[ $word =~ $re_name ]] && task=${BASH_REMATCH[0]}
+    fi
+    # A task still open takes the whole word, before it is read as a task name.
+    if $in_update || $in_igniter || $in_do; then
+      collect_arg "$word"
+    fi
+    word=${word:${#task}}
+    case "$task" in
+      "") ;;
+      do)
+        in_do=true
+        DO_ARGS+=","
+        collect_arg "$word"
+        ;;
+      deps.update)
+        note_task "$task"
+        in_update=true
+        collect_arg "$word"
+        ;;
+      igniter.install)
+        note_task "$task"
+        in_igniter=true
+        collect_arg "$word"
+        ;;
+      *) note_task "$task" ;;
+    esac
+    [[ "$word" == *mix && $word =~ $re_mix ]] && after_mix=true
+  done
+done <<< "$COMMAND"
+
+# `mix do deps.get, compile` / `mix do deps.get + compile`: each comma- or
+# plus-separated part starts with a task of its own.
+re_part='^[[:space:]]*([a-z][a-z0-9_.]*)(.*)$'
+IFS=',+' read -r -a do_parts <<< "$DO_ARGS"
+for part in "${do_parts[@]+"${do_parts[@]}"}"; do
+  [[ $part =~ $re_part ]] || continue
+  task=${BASH_REMATCH[1]}
+  arg=${BASH_REMATCH[2]}
+  note_task "$task"
+  case "$task" in
+    deps.update) UPDATE_ARGS+=" $arg" ;;
+    igniter.install) IGNITER_ARGS+=" $arg" ;;
   esac
 done
 $FETCHES_DEPS || exit 0
