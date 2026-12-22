@@ -22,7 +22,7 @@ mix_invocation() {
       arg=${BASH_REMATCH[0]}
       word+=${arg:1:${#arg}-2}
     elif [[ $s == \\?* ]]; then
-      word+=${s:1:1}
+      [[ ${s:1:1} == $'\n' ]] || word+=${s:1:1}
       s=${s:2}
       continue
     else

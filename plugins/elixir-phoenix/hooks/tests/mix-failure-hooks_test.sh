@@ -78,6 +78,9 @@ expect_key timeout 'timeout 30s env MIX_ENV=test rtk mix test' 'MIX_ENV=test mix
 expect_key quoted $'mix run -e \'\nraise "x"; IO.puts("|")\n\'' 'mix run'
 expect_key comment "mix test # don't count mix format" 'mix test'
 expect_key setup $'# run tests\ncd "web app"\nexport MIX_ENV=test\nmix test' 'MIX_ENV=test mix test'
+expect_key continued $'cd app && \\\nmix test' 'mix test'
+expect_key assignment $'MIX_ENV=test \\\n  mix test' 'MIX_ENV=test mix test'
+expect_key task $'mix \\\n  test' 'mix test'
 expect_key redirect 'mix test 2>&1' 'mix test'
 expect_key unset 'env -u FOO mix test' 'mix test'
 
