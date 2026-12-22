@@ -10,7 +10,7 @@
 #   test-assets/hex-api-cassettes/<pkg>.releases.<version>.json   (if version given)
 #   test-assets/hex-api-cassettes/_meta.json                       (SHA index)
 
-set -u
+set -eu
 
 pkg="${1:-}"
 ver="${2:-}"
@@ -37,21 +37,13 @@ mkdir -p "${OUT_DIR}"
 
 META="${OUT_DIR}/_meta.json"
 
-# Bootstrap _meta.json if missing
-if [ ! -f "${META}" ]; then
-  echo '{"files": {}}' > "${META}"
-fi
-
-# fetch URL FILE writes the pretty-printed JSON body to FILE, or leaves FILE
-# untouched and fails. A failed curl in a pipe into jq still exits 0 and
-# leaves an empty file, so the body is checked before it replaces FILE.
-# --retry covers hex.pm's 429 rate limit.
+# Only replace a cassette with a single response for the requested package or release.
 fetch() {
   local url="$1" dest="$2" raw="$2.raw" tmp="$2.tmp"
   if curl -fsSL --retry 3 --retry-delay 10 "${url}" -o "${raw}" \
-    && jq -e 'type == "object"' "${raw}" >/dev/null 2>&1 \
-    && jq '.' "${raw}" > "${tmp}" && [ -s "${tmp}" ]; then
-    mv "${tmp}" "${dest}"
+    && jq -se --arg field "$3" --arg expected "$4" \
+      'select(length == 1) | .[0] | select(.[$field] == $expected)' "${raw}" > "${tmp}" \
+    && mv "${tmp}" "${dest}"; then
     rm -f "${raw}"
     return 0
   fi
@@ -62,7 +54,7 @@ fetch() {
 pkg_cassette="${pkg}.packages.json"
 pkg_url="https://hex.pm/api/packages/${pkg}"
 
-if ! fetch "${pkg_url}" "${OUT_DIR}/${pkg_cassette}"; then
+if ! fetch "${pkg_url}" "${OUT_DIR}/${pkg_cassette}" name "${pkg}"; then
   echo "capture: failed to fetch ${pkg_url}" >&2
   exit 1
 fi
@@ -71,7 +63,7 @@ status=0
 if [ -n "${ver}" ]; then
   rel_cassette="${pkg}.releases.${ver}.json"
   rel_url="https://hex.pm/api/packages/${pkg}/releases/${ver}"
-  if ! fetch "${rel_url}" "${OUT_DIR}/${rel_cassette}"; then
+  if ! fetch "${rel_url}" "${OUT_DIR}/${rel_cassette}" version "${ver}"; then
     echo "capture: failed to fetch ${rel_url}" >&2
     status=1
   fi
@@ -87,11 +79,11 @@ from pathlib import Path
 
 out_dir = Path(sys.argv[1])
 meta_path = Path(sys.argv[2])
-meta = json.loads(meta_path.read_text())
+meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
+original = json.dumps(meta, sort_keys=True)
 meta.setdefault("files", {})
 
 now = datetime.now(timezone.utc).isoformat()
-meta["captured_at"] = now
 meta["capture_source"] = "https://hex.pm/api"
 
 for cassette in out_dir.glob("*.json"):
@@ -116,7 +108,9 @@ for cassette in out_dir.glob("*.json"):
         entry["captured_at"] = now
     entry["endpoint"] = endpoint
 
-meta_path.write_text(json.dumps(meta, indent=2, sort_keys=True) + "\n")
+if json.dumps(meta, sort_keys=True) != original:
+    meta["captured_at"] = now
+    meta_path.write_text(json.dumps(meta, indent=2, sort_keys=True) + "\n")
 PY
 
 echo "capture: ${pkg} ${ver:-(no version)} → ${OUT_DIR}"

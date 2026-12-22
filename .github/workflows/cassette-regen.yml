@@ -63,25 +63,29 @@ jobs:
 
           echo "updated_count=${updated}" >> "${GITHUB_OUTPUT}"
           echo "failed_count=${failed}" >> "${GITHUB_OUTPUT}"
+          if [ "${updated}" -eq 0 ]; then
+            echo "::error::No packages were captured."
+            exit 1
+          fi
 
       - name: Detect cassette drift
         id: drift
         run: |
-          # Diff the cassettes dir; empty diff means no PR needed
-          # status, not diff: a newly captured cassette is untracked.
-          if [ -z "$(git status --porcelain -- lab/deps-audit/test-assets/hex-api-cassettes/)" ]; then
+          # Newly captured cassettes are untracked and invisible to git diff.
+          changes=$(git status --porcelain -- lab/deps-audit/test-assets/hex-api-cassettes/)
+          if [ -z "${changes}" ]; then
             echo "drift=false" >> "${GITHUB_OUTPUT}"
             echo "No cassette drift this run."
           else
             echo "drift=true" >> "${GITHUB_OUTPUT}"
-            git diff --stat lab/deps-audit/test-assets/hex-api-cassettes/
+            printf '%s\n' "${changes}"
           fi
 
       - name: Open PR (primary path)
         id: open_pr
         if: steps.drift.outputs.drift == 'true'
         continue-on-error: true
-        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1  # v8
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03  # v8
         with:
           commit-message: 'chore(cassettes): monthly hex-api regen'
           title: 'Monthly hex-api cassette regeneration'
@@ -116,7 +120,9 @@ jobs:
             echo "- Packages captured: ${{ steps.regen.outputs.updated_count }}"
             echo "- Captures failed: ${{ steps.regen.outputs.failed_count }}"
             echo "- Drift detected: ${{ steps.drift.outputs.drift }}"
-            if [ "${{ steps.drift.outputs.drift }}" = "true" ] && [ "${{ steps.open_pr.outcome }}" = "failure" ]; then
+            if [ "${{ steps.drift.outcome }}" != "success" ]; then
+              echo "- Regeneration or drift check failed; no PR attempted."
+            elif [ "${{ steps.drift.outputs.drift }}" = "true" ] && [ "${{ steps.open_pr.outcome }}" = "failure" ]; then
               echo "- **PR creation FAILED (likely 403).** Cassettes uploaded as"
               echo "  artifact \`cassettes-regen-${{ github.run_id }}\`."
               echo "- To enable PR creation: Settings → Actions → Allow GitHub"

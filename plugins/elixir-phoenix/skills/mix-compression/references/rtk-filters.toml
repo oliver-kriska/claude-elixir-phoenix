@@ -2,9 +2,9 @@ schema_version = 1
 
 # RTK TOML filters for Elixir mix commands.
 #
-# Drop into `.rtk/filters.toml` at the project root. Filters apply when mix
-# commands run via `rtk mix ...` (rtk's shell hook rewrites `mix X` -> `rtk mix X`
-# transparently — see references/install.md).
+# Install into the global RTK filters file (macOS: ~/Library/Application
+# Support/rtk/filters.toml, Linux: ${XDG_CONFIG_HOME:-$HOME/.config}/rtk/filters.toml)
+# and run `rtk trust --yes`; see references/install.md for the Claude Code hook.
 #
 # Design notes:
 # - Every mix-* filter includes shared compile-strip patterns because parallel
@@ -12,12 +12,9 @@ schema_version = 1
 #   "Generated X app" noise with worker-prefix form `N> `.
 # - filter_stderr = true because mix emits warnings to stderr; we want them
 #   filtered through the same pipeline, not leaking raw.
-# - match_output short-circuits the "happy path" to a one-liner before any
-#   other processing — biggest wins for `mix test` (passing runs are the norm).
+# - match_output checks the entire output after replacements, before stripping lines.
 # - Rust regex crate (RTK's engine) does NOT support backreferences (\1, \2).
 #   Any pattern using them will silently fail.
-# - Critical-preserve: compile errors, test failures, dialyzer warnings, and
-#   stack traces with file:line are NEVER stripped — only progress noise is.
 
 # ============================================================================
 # mix test — compact pass/fail, preserve failure blocks, stacktraces, compile errors
@@ -28,8 +25,11 @@ match_command = "^(?:[A-Z_][A-Z0-9_]*=\\S+\\s+)*mix\\s+test(\\s|$)"
 strip_ansi = true
 filter_stderr = true
 
+# RTK matches even on nonzero exit. An umbrella app's success says nothing
+# about its siblings, so keep per-app summaries whenever a banner is present.
 match_output = [
-  { pattern = "\\b0 failures\\b", message = "mix test: all pass" },
+  { pattern = '(?m)^\d+ [^\n]*, 0 failures\b', message = "mix test: all pass", unless = '(?m)^==> |^ERROR!|^Failed:|^Coverage test failed|^== Compilation error|^\*\* \(|\b[1-9]\d* (?:failures?|invalid)\b' },
+  { pattern = '(?m)^Result: \d+ passed(?: \([^)\n]*\))?(?:, \d+ (?:skipped|excluded))*[ \t]*$', message = "mix test: all pass", unless = '(?m)^==> |^ERROR!|^Failed:|^Coverage test failed|^== Compilation error|^\*\* \(|\b[1-9]\d* (?:failures?|invalid)\b' },
 ]
 
 replace = [
@@ -49,8 +49,6 @@ strip_lines_matching = [
   "^\\d+> Generated \\w+ app",
   "^\\d+> ==> \\w+",
   "^\\d+> ===> (Compiling|Analyzing)",
-  "^==> \\w+$",
-  "^build ended with \\d+ errors$",
   "^\\d{2}:\\d{2}:\\d{2}\\.\\d+ ",
   "^\\d{2}:\\d{2}:\\d{2}\\.\\d+ app_version=",
   "^\\d{2}:\\d{2}:\\d{2}\\.\\d+ line=\\d+",
@@ -70,8 +68,7 @@ strip_lines_matching = [
   "^    Args: \\[\\]",
 ]
 
-tail_lines = 200
-on_empty = "mix test: ok"
+on_empty = "mix test: no output"
 
 [[tests.mix-test]]
 name = "all pass short-circuits"
@@ -86,6 +83,81 @@ Finished in 1.1 seconds (0.00s async, 1.1s sync)
 OK
 """
 expected = "mix test: all pass"
+
+[[tests.mix-test]]
+name = "elixir 1.20 all pass short-circuits"
+input = """
+Running ExUnit with seed: 123456, max_cases: 16
+
+..
+Finished in 0.1 seconds (0.00s async, 0.1s sync)
+Result: 2 passed (1 doctest, 1 test)
+"""
+expected = "mix test: all pass"
+
+[[tests.mix-test]]
+name = "tests only, without a breakdown"
+input = "..\nResult: 2 passed\n"
+expected = "mix test: all pass"
+
+[[tests.mix-test]]
+name = "passing with skipped and excluded tests"
+input = "Result: 2 passed, 1 skipped, 3 excluded"
+expected = "mix test: all pass"
+
+[[tests.mix-test]]
+name = "setup_all crash invalidates a test"
+input = "** (RuntimeError) setup_all crashed\nResult: 2 passed (1 doctest, 1 test), 1 invalid"
+expected = "** (RuntimeError) setup_all crashed\nResult: 2 passed (1 doctest, 1 test), 1 invalid"
+
+[[tests.mix-test]]
+name = "passing app before failing app"
+input = "==> good\nResult: 2 passed (1 doctest, 1 test)\n==> bad\nResult: 0/1 passed\nFailed: 1 test"
+expected = "==> good\nResult: 2 passed (1 doctest, 1 test)\n==> bad\nResult: 0/1 passed\nFailed: 1 test"
+
+[[tests.mix-test]]
+name = "failing app before passing app"
+input = "==> bad\nResult: 0/1 passed\nFailed: 1 test\n==> good\nResult: 2 passed"
+expected = "==> bad\nResult: 0/1 passed\nFailed: 1 test\n==> good\nResult: 2 passed"
+
+[[tests.mix-test]]
+name = "legacy umbrella with a failing app"
+input = "==> bad\n1 test, 1 failure\n==> good\n2 tests, 0 failures"
+expected = "==> bad\n1 test, 1 failure\n==> good\n2 tests, 0 failures"
+
+[[tests.mix-test]]
+name = "coverage threshold failure after passing tests"
+input = "Result: 2 passed\nCoverage test failed, threshold not met:\n    Coverage:    0.00%\n    Threshold:  90.00%"
+expected = "Result: 2 passed\nCoverage test failed, threshold not met:\n    Coverage:    0.00%\n    Threshold:  90.00%"
+
+[[tests.mix-test]]
+name = "warnings abort after successful execution"
+input = "Result: 2 passed (1 doctest, 1 test)\nERROR! Test suite aborted after successful execution due to warnings while using the --warnings-as-errors option"
+expected = "Result: 2 passed (1 doctest, 1 test)\nERROR! Test suite aborted after successful execution due to warnings while using the --warnings-as-errors option"
+
+[[tests.mix-test]]
+name = "elixir 1.20 failure preserved"
+input = """
+Running ExUnit with seed: 123456, max_cases: 16
+
+  1) test fails (MyAppTest)
+     test/my_app_test.exs:10
+     Assertion with == failed
+     left:  1
+     right: 2
+Finished in 0.1 seconds (0.00s async, 0.1s sync)
+Result: 1/2 passed
+Failed: 1 test
+"""
+expected = """Running ExUnit with seed: 123456, max_cases: 16
+  1) test fails (MyAppTest)
+     test/my_app_test.exs:10
+     Assertion with == failed
+     left:  1
+     right: 2
+Finished in 0.1 seconds (0.00s async, 0.1s sync)
+Result: 1/2 passed
+Failed: 1 test"""
 
 [[tests.mix-test]]
 name = "compile error preserved"

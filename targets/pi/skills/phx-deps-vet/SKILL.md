@@ -107,6 +107,8 @@ bash ../phx-deps-audit/scripts/fetch_tarball.sh \
 Source the rules from `../phx-deps-audit/references/rules-impl.md`.
 Run `run_all_rules` over the cached dir. Write findings to a temp
 `vet-findings.jsonl`. Set `FINDINGS_FILE` to override default path.
+If `run_all_rules` fails, report incomplete coverage and stop before
+prompting for a verdict or writing to the ledger.
 
 ### Step 5: Present findings
 

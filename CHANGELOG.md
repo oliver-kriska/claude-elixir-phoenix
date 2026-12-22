@@ -13,12 +13,36 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- The monthly cassette regeneration skips comment lines in its package list and no longer
-  writes empty cassettes when a hex.pm request fails. Its first run produced 15 cassettes
-  named after comment words and 109 empty files; failed captures now leave nothing behind
-  and are counted in the job summary. The package list drops four entries hex.pm can't
-  serve: `eex` (ships with Elixir), `oban_web` (private repo), `gzip 0.7.0` and
-  `geo_postgis 3.5.1`.
+- Monthly Hex cassette regeneration skips comments and reports failed captures.
+  Failed requests no longer overwrite valid responses with empty files. The seed
+  list drops four unavailable releases (#177).
+
+## [3.3.2] - 2026-12-22
+
+### Changed
+
+- `/phx:mix-compression` now installs RTK filters globally so new worktrees inherit them.
+  It covers the Claude Code hook, trust after edits, and upgrades that preserve local overrides.
+  Thanks @sergiobuilds (#170, #183).
+
+### Fixed
+
+- The `mix test` filter now recognizes passing Elixir 1.20 suites with or without doctests.
+  It keeps per-app summaries, setup failures, coverage failures and warnings-as-errors aborts visible instead of reporting the whole run as passing.
+
+## [3.3.1] - 2026-12-21
+
+If you relied on a clean `/phx:deps-audit` result, rerun the audit after updating. Earlier versions could miss findings in Elixir packages.
+
+### Fixed
+
+- `/phx:deps-audit` rules 2–4 now check calls inside `defmodule` bodies.
+  Rules 3 and 4 also read source files correctly again (#174, #179).
+- The audit now checks every file on Elixir versions where `mix run`
+  previously consumed the remaining file names after the first one.
+- `/phx:deps-audit` reports an incomplete audit (exit 3) when a Mix worker
+  fails in rules 2–4. `/phx:deps-vet` stops before asking for a verdict.
+  Thanks @5avage for the reproduction.
 
 ## [3.3.0] - 2026-12-08
 

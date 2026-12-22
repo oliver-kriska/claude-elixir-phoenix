@@ -12,7 +12,7 @@ where token savings are possible.
 
 ```bash
 brew install rtk-ai/tap/rtk
-rtk --version    # verify (expect 0.39.0+)
+rtk --version    # filters verified with RTK 1.4.0
 ```
 
 ### Other platforms
@@ -20,43 +20,89 @@ rtk --version    # verify (expect 0.39.0+)
 See the [rtk README](https://github.com/rtk-ai/rtk#install) for Linux and
 manual install options.
 
-## Shell hook (required)
+## Claude Code hook (required)
 
-rtk only intercepts commands when its shell hook is installed. The hook
-rewrites `mix X` to `rtk mix X` transparently — no manual prefixing.
+rtk only intercepts commands when its `PreToolUse` hook is registered in Claude
+Code's `settings.json` (user `~/.claude/settings.json` or project
+`.claude/settings.json`). Merge this entry into the existing hook list without
+replacing other settings or duplicating `rtk hook claude`. It rewrites `mix X`
+to `rtk mix X`:
 
-```bash
-rtk init zsh  # or `rtk init bash`
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "rtk hook claude"
+          }
+        ]
+      }
+    ]
+  }
+}
 ```
 
-This adds a hook to `~/.zshrc` (or `~/.bashrc`). Reload your shell:
+Restart Claude Code (or reload hooks) after editing `settings.json`. Verify with
+a real `mix test` call inside a project where the hook is enabled.
+
+## Global filter path and trust
+
+Install filters globally so every git worktree inherits them without copying or
+re-trusting per directory:
+
+- **macOS**: `~/Library/Application Support/rtk/filters.toml`
+  (rtk's own messages and template mention `~/.config/rtk/filters.toml`, which
+  is **not** loaded on macOS)
+- **Linux**: `${XDG_CONFIG_HOME:-$HOME/.config}/rtk/filters.toml`
+
+Diff the bundled filters against existing ones, including same-name entries.
+Offer to merge the updated `mix-test` rules without overwriting customizations.
+Check each worktree for an older `.rtk/filters.toml` that overrides them.
+Trust the reviewed global file in a fresh directory: `rtk trust --yes` also
+trusts any local filter file in the working directory.
 
 ```bash
-exec $SHELL -l
+trust_dir=$(mktemp -d) && (cd "$trust_dir" && rtk trust --yes) && rmdir "$trust_dir"
 ```
 
-Verify the hook works:
+Trust gotchas:
 
-```bash
-mix --help    # should run normally — rtk passes through commands without filters
-```
-
-If you see `rtk: command not found` or `mix` runs raw without filtering, the
-hook didn't install. Check `~/.zshrc` for an `rtk init` block.
+- Trust is pinned to the file's **sha256** — re-run `rtk trust --yes` after
+  every edit.
+- Running `rtk untrust` in **any** directory also revokes the global file's
+  trust — never run it casually.
+- For intentional project overrides, review both files and run `rtk trust`
+  in the project after each edit. Check `rtk trust --list` for both paths.
 
 ## Verify filters
 
-After dropping filters into `.rtk/filters.toml`:
+`rtk verify` does **not** run inline `[[tests.*]]` fixtures for the global
+file. To confirm global filters are active, run a real command in a throwaway
+`mix new` project:
 
 ```bash
-rtk verify                              # run all embedded [[tests.*]] fixtures
+probe=$(mktemp -d)
+mix new "$probe/rtk_probe"
+(cd "$probe/rtk_probe" && rtk mix test)   # expect: mix test: all pass
+```
+
+Then break one assertion in `test/rtk_probe_test.exs`, re-run `rtk mix test`,
+and confirm the full failure block (assertion, code, left/right, stacktrace)
+prints unchanged. Remove `"$probe"` afterward.
+
+Run `rtk mix test` again in the affected worktree and check its exit status.
+Runs with `==> app` banners keep individual summaries, even when all apps pass.
+For trusted project-local `.rtk/filters.toml` overrides only:
+
+```bash
+rtk verify                              # run embedded [[tests.*]] fixtures
 rtk verify --filter mix-test            # run fixtures for one filter only
 rtk verify --filter mix-ash-codegen
 ```
-
-Each filter should report all fixtures as passed. If any fail, the regex
-patterns may not match your rtk version's regex engine — file an issue on
-the rtk repo.
 
 ## Measure the win
 
@@ -71,11 +117,11 @@ for Phoenix projects:
 
 | Command | Typical compression | Big win cases |
 |---------|-------------------:|---------------|
-| `mix test` (passing) | 90%+ | All-green runs collapse to one line |
+| `mix test` (passing) | 90%+ | Single-app runs without banners collapse to one line |
 | `mix credo` (clean) | 95%+ | Clean runs collapse to one line |
 | `mix dialyzer` (clean) | 95%+ | PLT progress disappears |
 | `mix compile` (no warnings) | 70-90% | Worker-prefix noise stripped |
-| `mix test` (failures) | 10-30% | Failure blocks preserved verbatim |
+| `mix test` (failures) | 10-30% | Assertions and project stack frames stay visible |
 
 ## Telemetry
 
@@ -96,8 +142,7 @@ your machine.
 To disable temporarily without uninstalling:
 
 ```bash
-# Remove the rtk init line from ~/.zshrc, then:
-exec $SHELL -l
+# Remove the `rtk hook claude` entry from settings.json, then restart Claude Code.
 ```
 
 To uninstall:
@@ -110,16 +155,15 @@ rm -rf .rtk    # in any project that has one
 
 ## Troubleshooting
 
-**Filter not applying**: rtk only filters when the command matches a filter's
-`match_command` regex. Check `rtk config show-filters` to list registered
-filters in the current directory.
+**Filter not applying**: check `rtk trust --list`, compare the command with
+`match_command`, then repeat the probe above outside the project.
 
 **Test fixtures fail after copying**: rtk uses Rust's regex crate which does
 NOT support backreferences (`\1`, `\2`). If you wrote your own patterns, avoid
 them.
 
-**Want raw output for one command**: prefix with `command`:
+**Want raw output for one command**: use RTK's bypass mode:
 
 ```bash
-command mix test    # bypasses rtk
+rtk bypass mix test
 ```
