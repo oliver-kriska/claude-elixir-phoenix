@@ -13,6 +13,18 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+## [3.3.4] - 2026-12-22
+
+### Fixed
+
+- The deps-audit hook no longer times out on long Bash commands, such as large
+  heredocs that mention `mix`. Claude Code runs a command when its hook times
+  out, so those commands skipped the gate. Scan time now grows linearly with
+  command length (#184, thanks @rbaezam for the report and diagnosis).
+- The same hook no longer crashes on an empty `mix do` under macOS bash 3.2, and
+  it now catches a quoted single task such as `bash -c "mix do deps.get"`. Both
+  let a dependency fetch through unchecked.
+
 ## [3.3.3] - 2026-12-22
 
 ### Fixed

@@ -1,7 +1,7 @@
 {
   "name": "ecto",
   "displayName": "Elixir/Phoenix: Ecto",
-  "version": "3.3.3",
+  "version": "3.3.4",
   "description": "Compatibility namespace for the Elixir/Phoenix plugin's /ecto:* commands",
   "keywords": ["elixir", "phoenix", "ecto"],
   "author": {
