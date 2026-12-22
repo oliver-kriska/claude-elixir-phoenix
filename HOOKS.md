@@ -116,6 +116,10 @@ Claude to stop retrying — the Critic→Refiner pattern from AutoHarness
 
 ### `PostToolUseFailure` — when `mix` fails
 
+Both hooks look for a single Mix task, including `rtk mix` and `cd app && mix test`.
+They ignore quoted mentions, pipelines and commands chained after Mix because
+another command could have caused the failure.
+
 | Hook | Does |
 |---|---|
 | `elixir-failure-hints` | Command-specific hints for `compile` / `test` / `credo` / `ecto` |

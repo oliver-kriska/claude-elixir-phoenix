@@ -13,8 +13,17 @@ escalates.
 | `elixir-failure-hints.sh` | every `mix` failure | Command-specific debugging hints |
 | `error-critic.sh` | 2nd consecutive failure onward; `PostToolUse` on success resets | Detects debugging loops, consolidates error history |
 
-Both are registered with `"if": "Bash(*mix*)"`, so a failing `npm test` or
-`curl` never spawns them.
+`"if": "Bash(*mix*)"` also matches commands that merely mention `mix` (#171).
+Both scripts check for a single Mix invocation before giving hints, counting a
+failure or clearing a counter. They ignore quoted mentions and heredoc bodies.
+They also skip pipelines and chains like `mix compile && mix test`: the shell
+reports one status, so the hooks cannot tell which command failed.
+
+The matcher accepts leading comments, `cd` and `export` setup, assignments,
+`env`, `time`, `timeout 30s`, `mise exec --`, `direnv exec .` and `rtk`.
+For example, `cd app && MIX_ENV=test rtk mix test file.exs` counts as
+`MIX_ENV=test mix test`. The plugin directory disallows sourcing a helper,
+so the shell suite checks that both inline matchers stay identical.
 
 ---
 
@@ -47,9 +56,6 @@ Matches the failing command and injects a short checklist. Four branches:
 **`mix ecto`** — existing table/column, `down/0` symmetry, constraint violations
 against existing data.
 
-Matching accepts a leading `MIX_ENV=` assignment, so `MIX_ENV=test mix test` is
-recognized.
-
 ---
 
 ## `error-critic.sh`
@@ -65,8 +71,8 @@ subcommand:
 
 ```text
 $TMPDIR/.claude-elixir-failures/<session_id>/
-├── _mix_test_.count   # failure counter
-└── _mix_test_.log     # last 5 failures, trimmed to 100 lines
+├── mix_test_.count   # failure counter
+└── mix_test_.log     # last 5 failures, trimmed to 100 lines
 ```
 
 Each failure appends a timestamped block with the command and the first 20 lines

@@ -314,7 +314,8 @@ change that ships without them loses that permanently. See
 - `PostToolUse` (Edit|Write): Security Iron Laws for auth files, async progress logging
   (these fire on all file types — no `if` filtering)
 - `PostToolUseFailure` (Bash): Elixir-specific debugging hints and **error critic** —
-  both use `"if": "Bash(*mix*)"` to only fire on mix command failures (via `additionalContext`)
+  both filter `Bash(*mix*)` events for one Mix invocation (including `rtk mix`).
+  Ignore mentions, pipelines and trailing commands. Keep the inline matchers identical.
 - `PostToolUse` (Bash, `"if": "Bash(*mix*)"`): `error-critic.sh` resets that command's failure count
   on success, so the critic counts consecutive failures per session (state keyed by `session_id`)
 - `UserPromptSubmit`: `route-intent.sh` — inject one-line `/phx:` workflow suggestions for high-signal

@@ -10,24 +10,121 @@
 # Also registered on PostToolUse (Bash, mix): a success resets that command’s
 # count, so "attempt #N" means consecutive failures, not lifetime failures.
 
+# The directory forbids sourcing helpers. The hook suite compares both copies.
+# BEGIN mix_invocation
+# Only accept setup followed by one invocation. Bash reports the status of
+# the whole command, so a pipeline or a command after mix is ambiguous.
+mix_invocation() {
+  local s=$1 word='' env_key='' task arg delim
+  local plain="^[^[:space:]'\"\\\\;&|<]+" single="^'([^']*)'" double='^"([^"\\]|\\.)*"'
+  local heredoc="^<<[[:blank:]]*['\"]?([[:alnum:]_]+)['\"]?[[:blank:]]*$"
+  local operators=$'[;&|\n]'
+  set --
+  while [[ -n $s ]]; do
+    if [[ $s == '#'* && -z $word ]]; then
+      s=${s#"${s%%$'\n'*}"}
+      continue
+    elif [[ $s =~ $plain ]]; then
+      word+=${BASH_REMATCH[0]}
+    elif [[ $s =~ $single || $s =~ $double ]]; then
+      arg=${BASH_REMATCH[0]}
+      word+=${arg:1:${#arg}-2}
+    elif [[ $s == \\?* ]]; then
+      word+=${s:1:1}
+      s=${s:2}
+      continue
+    else
+      if [[ $s == '&'[0-9]* && $word == *'>' ]]; then
+        s=${s:2}
+        continue
+      fi
+      if [[ -n $word ]]; then
+        # Avoid tokenizing arbitrary scripts and large arguments to unrelated tools.
+        if (( $# == 0 )); then
+          case $word in
+            cd|export|env|time|timeout|mise|direnv|rtk|mix|*=*) ;;
+            *) return 1 ;;
+          esac
+        fi
+        # A long list of test files cannot change the key or exit status.
+        if (( $# )) && [[ ${!#} == mix && ! $s =~ $operators ]]; then break; fi
+        set -- "$@" "$word"
+        word=
+      fi
+      case $s in
+        ' '*|$'\t'*) s=${s#"${s%%[![:blank:]]*}"}; continue ;;
+        '<<'*)
+          [[ ${s%%$'\n'*} =~ $heredoc ]] || return 1
+          delim=${BASH_REMATCH[1]}
+          [[ $s == *$'\n'"$delim" && $s != *$'\n'"$delim"$'\n'* ]] || return 1
+          break ;;
+        '&&'*|';'*|$'\n'*)
+          case ${1:-} in
+            ''|cd) ;;
+            export)
+              shift
+              for arg in "$@"; do
+                [[ $arg =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] || return 1
+                [[ $arg == MIX_ENV=* ]] && env_key=$arg
+              done ;;
+            *) return 1 ;;
+          esac
+          set --
+          if [[ $s == '&&'* ]]; then s=${s:2}; else s=${s:1}; fi
+          continue ;;
+        *) return 1 ;;
+      esac
+    fi
+    s=${s:${#BASH_REMATCH[0]}}
+  done
+  [[ -n $word ]] && set -- "$@" "$word"
+  while (( $# )); do
+    case $1 in
+      env)
+        shift
+        while [[ $1 == -* ]]; do
+          case $1 in
+            -u|--unset) shift 2 || return 1 ;;
+            -i|--ignore-environment|--) shift ;;
+            *) return 1 ;;
+          esac
+        done ;;
+      time) shift; if [[ $1 == -p ]]; then shift; fi ;;
+      timeout) [[ $2 =~ ^[0-9]+[smhd]?$ ]] || return 1; shift 2 ;;
+      mise) [[ $2 == exec && $3 == -- ]] || return 1; shift 3 ;;
+      direnv) [[ $2 == exec && $3 == . ]] || return 1; shift 3 ;;
+      rtk) [[ $2 == mix ]] || return 1; shift ;;
+      mix) break ;;
+      *)
+        [[ $1 =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] || return 1
+        [[ $1 == MIX_ENV=* ]] && env_key=$1
+        shift ;;
+    esac
+  done
+  [[ $1 == mix ]] || return 1
+  task=$2
+  [[ $task =~ ^[[:alnum:]_.:-]+$ && $task != -* ]] || task=
+  printf '%s' "${env_key:+$env_key }mix${task:+ $task}"
+}
+# END mix_invocation
+
 INPUT=$(cat)
 EVENT=$(echo "$INPUT" | jq -r '.hook_event_name // empty')
 COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // empty')
 ERROR=$(echo "$INPUT" | jq -r '.error // empty')
 SESSION=$(echo "$INPUT" | jq -j '.session_id // "nosession"' | tr -c '[:alnum:]-' '_')
 
-# Only handle mix-related commands
-echo "$COMMAND" | grep -qE '^mix\b|MIX_ENV=\S+ mix' || exit 0
+# A command that only mentions mix (another line, a quote, a heredoc) does not count.
+MIX_CMD=$(mix_invocation "$COMMAND")
+[[ -n "$MIX_CMD" ]] || exit 0
 
 # Per-session state: a count shared across sessions would escalate a fresh
 # session’s first failure straight to the loop analysis.
 FAILURE_BASE="${TMPDIR:-/tmp}/.claude-elixir-failures"
 FAILURE_DIR="$FAILURE_BASE/$SESSION"
 
-# Extract the mix subcommand for tracking (ERE for macOS compat)
-MIX_CMD=$(echo "$COMMAND" | grep -oE '(MIX_ENV=[^ ]+ )?mix [^ ]+' | head -1)
-# Create a stable key from the command (replace non-alphanum with _)
-CMD_KEY=$(echo "$MIX_CMD" | tr -c '[:alnum:]' '_')
+# Key on the parsed invocation. The trailing newline keeps the old echo | tr shape.
+CMD_KEY=$(printf '%s\n' "$MIX_CMD" | tr -c '[:alnum:]' '_')
 
 FAILURE_LOG="$FAILURE_DIR/${CMD_KEY}.log"
 COUNT_FILE="$FAILURE_DIR/${CMD_KEY}.count"
