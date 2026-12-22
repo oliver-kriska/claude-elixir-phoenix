@@ -16,6 +16,9 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Mix failure hooks ignore quoted mentions, heredoc bodies, and commands where
   a pipeline or a later command could have failed. Wrapped tasks such as
   `rtk mix test` now share the same counter as `mix test` (#171, thanks @adembilge).
+- Monthly Hex cassette regeneration skips comments and reports failed captures.
+  Failed requests no longer overwrite valid responses with empty files. The seed
+  list drops four unavailable releases (#177).
 
 ## [3.3.2] - 2026-12-22
 
