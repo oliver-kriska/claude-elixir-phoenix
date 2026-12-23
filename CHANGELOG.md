@@ -13,6 +13,10 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+## [3.3.5] - 2026-12-23
+
+### Fixed
+
 - The deps-audit and dangerous-command hooks now see a command split over lines
   with a trailing backslash. `mix \` followed by `deps.get`, or `git push \`
   followed by `--force`, used to run unchecked.
