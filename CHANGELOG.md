@@ -13,6 +13,10 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+## [3.3.6] - 2026-12-23
+
+### Fixed
+
 - The dangerous-command hook now also joins lines split with a trailing
   backslash inside the scripts a command runs. `MIX_ENV=prod \` followed by
   `mix ecto.migrate`, or `pkill \` followed by `-f beam`, used to pass there.
