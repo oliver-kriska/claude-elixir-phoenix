@@ -20,8 +20,8 @@ what stops it from immediately retrying the same command.
 
 ## `block-dangerous-ops.sh`
 
-Blocks four command shapes before they run, and reads the local scripts a
-command runs for the last two.
+Blocks four command shapes before they run, on the command line and in the local
+scripts a command runs.
 
 | Pattern | Gated on `mix.exs`? | Why |
 |---|---|---|
@@ -29,7 +29,7 @@ command runs for the last two.
 | Force push (`--force` / `-f`) | **No — global** | Rewrites remote history |
 | `MIX_ENV=prod` with a task that is not a build step | Yes | Runs the app or its code with production config |
 | Pattern kill naming a BEAM process (`pkill -f beam`) | Yes | Stops every Erlang VM on the machine, not only yours |
-| A local script the command runs that holds either of the last two | Yes | The same step, one file away |
+| A local script the command runs that holds any of these | Same as the step | The same step, one file away |
 
 What you see instead of the command running:
 
@@ -199,8 +199,8 @@ the force-push block stays the only global one.
 A deny on the command line is easy to sidestep by moving the step into a file.
 When the command runs a local script — `bash FILE`, `sh FILE`, `zsh FILE`,
 `source FILE`, `. FILE`, `./FILE`, `../FILE` or `DIR/FILE.sh` — the hook greps
-that file for the `MIX_ENV=prod` and pattern-kill checks above, and denies with
-the script path and line number:
+that file for all four checks above, and denies with the script path and line
+number:
 
 ```text
 BLOCKED: MIX_ENV=prod mix ecto.migrate in scripts/release_smoke.sh, line 12.
@@ -209,21 +209,28 @@ BLOCKED: MIX_ENV=prod mix ecto.migrate in scripts/release_smoke.sh, line 12.
 Relative paths resolve against the hook input's `cwd`. A file that does not
 exist or cannot be read is skipped and the command runs: the scan fails open.
 Comment lines and quoted mentions inside the script do not match, for the same
-anchor reason as on the command line. The `ecto.reset`/`ecto.drop` and
-force-push checks do not read scripts.
+anchor reason as on the command line. Up to v3.3.7 the `ecto.reset`/`ecto.drop`
+and force-push checks did not read scripts.
+
+- The force-push check reads scripts in every project, like the command-line
+  check. The other three need `mix.exs`.
+- A test partition drop inside a script is denied, not asked: the prompt is only
+  for a drop that runs alone.
+- The hook does not follow the script's logic. A reset behind a `--reset` flag
+  is denied even when the command does not pass the flag. Run such a script
+  yourself with the `!` prefix.
 
 A step split over lines with a trailing backslash is checked in its joined form
 too, and the message names the line where the step starts. Joining is slower
 than a plain `grep`, and a hook that times out lets the command run, so every
 script is checked as written before any is joined. That first check leaves a
-`MIX_ENV=prod` step that ends in a backslash to the joined one. Binaries and files without a
-trailing backslash are never joined.
+`MIX_ENV=prod` step that ends in a backslash to the joined one. Binaries and
+files without a trailing backslash are never joined.
 
 ### What it does not catch
 
-These are known gaps, not oversights. Each one would need the hook to track
-shell state or parse quoting, and a PreToolUse gate sits in the latency of
-every Bash call.
+These are known gaps. Most would need the hook to track shell state or parse
+quoting, and a PreToolUse gate sits in the latency of every Bash call.
 
 - `export MIX_ENV=prod` followed by `mix ecto.migrate`, on the command line or
   in a script. Only a `MIX_ENV=prod` prefix on the same command counts, so
@@ -234,6 +241,12 @@ every Bash call.
 - A PID looked up in one Bash call and killed in the next
   (`pid=$(pgrep -f beam)`, then `kill $pid`), and port-based kills
   (`lsof -ti :4000 | xargs kill`).
+- A step after a shell keyword or brace on the same line
+  (`if …; then git push --force; fi`, `{ mix ecto.reset; }`), on the command
+  line or in a script.
+- Other spellings of the same step: `sudo git push --force`,
+  `git -C DIR push --force`, `git push -fu`, `git push origin +main`, and an
+  `ecto.drop` that is not the first task of `mix do`.
 - Script paths in quotes, after a `cd` in the same command, or with neither a
   `./` prefix nor a `.sh` suffix (`bin/dev`). Scripts called from a script are
   not read either.

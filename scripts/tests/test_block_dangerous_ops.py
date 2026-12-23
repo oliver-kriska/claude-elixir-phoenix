@@ -351,6 +351,61 @@ def test_safe_script_steps_split_by_a_line_continuation_are_allowed(
     assert _decision("bash scripts/smoke.sh", project) is None
 
 
+@pytest.mark.parametrize(
+    ("step", "what"),
+    [
+        ("git push --force", "Force push"),
+        ("git push -f origin main", "Force push"),
+        ("cd app && git push origin main --force", "Force push"),
+        ("git push \\\n  origin main \\\n  --force", "Force push"),
+        ("mix ecto.reset", "Destructive database operation"),
+        ("  MIX_ENV=test mix ecto.drop --quiet", "Destructive database operation"),
+        ("mix do ecto.drop, ecto.create", "Destructive database operation"),
+        ("mix \\\n  ecto.reset", "Destructive database operation"),
+        # The confirmation prompt is only for a drop that runs alone.
+        (
+            "MIX_ENV=test MIX_TEST_PARTITION=w1 mix ecto.drop",
+            "Destructive database operation",
+        ),
+    ],
+)
+def test_script_with_a_force_push_or_database_reset_is_denied(
+    project: Path, step: str, what: str
+) -> None:
+    _script(project, "mix test", step)
+    output = _decision("./scripts/smoke.sh", project)
+    assert output is not None, step
+    first_line = output["permissionDecisionReason"].splitlines()[0]
+    assert first_line.startswith(
+        f"BLOCKED: {what} detected in ./scripts/smoke.sh, line 4"
+    )
+    assert "in ./scripts/smoke.sh, line 4" in output["additionalContext"]
+
+
+def test_script_with_safe_push_and_database_steps_is_allowed(project: Path) -> None:
+    _script(
+        project,
+        "# git push --force",
+        "# mix ecto.reset",
+        'echo "never git push --force or mix ecto.reset"',
+        "git push --force-with-lease",
+        "git push \\\n  --force-with-lease",
+        "git push origin main",
+        "mix ecto.migrate",
+        "mix ecto.create --quiet",
+        "mix ecto.gen.migration drop_users",
+    )
+    assert _decision("bash scripts/smoke.sh", project) is None
+
+
+def test_script_force_push_is_denied_without_mix_exs(tmp_path: Path) -> None:
+    # Force push is the one global check; the others need mix.exs.
+    _script(tmp_path, "git push --force")
+    assert _decision("bash scripts/smoke.sh", tmp_path) is not None
+    _script(tmp_path, "mix ecto.reset", "pkill -f beam", "MIX_ENV=prod mix run")
+    assert _decision("bash scripts/smoke.sh", tmp_path) is None
+
+
 SPLIT_PROD_BUILDS = [
     "MIX_ENV=prod mix \\\n  release",
     "MIX_ENV=prod mix rel\\\nease",

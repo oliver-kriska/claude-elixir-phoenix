@@ -84,6 +84,11 @@ emit_block() {
   exit 0
 }
 
+# START anchors every pattern: start of a line (after whitespace or subshell
+# parens) or a shell separator. See the ANCHOR NOTE below. A quoted mention such
+# as `echo "pkill -f beam"` therefore never matches.
+START='(^[[:space:](]*|[;&|]+[[:space:]]*)'
+
 # Elixir-only: destructive Ecto operations.
 # Anchored on start-of-line or shell command separators (;, &, |, &&, ||) so a
 # quoted mention inside `echo "do not run mix ecto.reset"` doesn’t trigger.
@@ -154,19 +159,26 @@ emit_ask() {
   exit 0
 }
 
-if [[ "$is_elixir" == 1 ]] && echo "$COMMAND" | grep -qE '(^[[:space:](]*|[;&|]+[[:space:]]*)(env[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*mix[[:space:]]+(do[[:space:]]+)?ecto\.(reset|drop)([[:space:];&|,)]|$)'; then
-  if partition_drop; then
-    emit_ask "elixir-phoenix: drop the test database for MIX_TEST_PARTITION=$PARTITION_SUFFIX in $PARTITION_DIR? config/test.exs names it with $PARTITION_DB_LINE. Any other worktree or session using the same suffix shares this database and loses it too. Allow only if this partition is yours."
-  fi
+ECTO_RESET="${START}${ASSIGNS}mix[[:space:]]+(do[[:space:]]+)?ecto[.](reset|drop)([[:space:];&|,)]|$)"
+
+# block_ecto_reset WHERE: WHERE is empty or names the script and line.
+block_ecto_reset() {
   emit_block \
-    "The user’s previous Bash call (‘mix ecto.reset’ / ‘mix ecto.drop’) was blocked by the elixir-phoenix plugin to prevent data loss. Prefer ‘mix ecto.rollback --step 1’ to undo the last migration, ‘mix ecto.migrate’ to apply pending ones, or author a corrective migration with ‘mix ecto.gen.migration NAME’. To remove a test partition database this session created, run ‘MIX_ENV=test MIX_TEST_PARTITION=<suffix> mix ecto.drop’ alone from the project directory: the user is asked to confirm it, when every database in config/test.exs reads MIX_TEST_PARTITION and the session is not in bypassPermissions or dontAsk mode. Do not retry the reset/drop unless the user explicitly asks again." \
-    "BLOCKED: Destructive database operation detected." \
+    "The user’s previous Bash call (‘mix ecto.reset’ / ‘mix ecto.drop’$1) was blocked by the elixir-phoenix plugin to prevent data loss. Prefer ‘mix ecto.rollback --step 1’ to undo the last migration, ‘mix ecto.migrate’ to apply pending ones, or author a corrective migration with ‘mix ecto.gen.migration NAME’. To remove a test partition database this session created, run ‘MIX_ENV=test MIX_TEST_PARTITION=<suffix> mix ecto.drop’ alone from the project directory: the user is asked to confirm it, when every database in config/test.exs reads MIX_TEST_PARTITION and the session is not in bypassPermissions or dontAsk mode. Do not retry the reset/drop unless the user explicitly asks again." \
+    "BLOCKED: Destructive database operation detected$1." \
     "mix ecto.reset/drop will destroy all data. If intentional, run manually" \
     "outside Codex. Safer alternatives:" \
     "- mix ecto.rollback --step 1 (undo last migration)" \
     "- mix ecto.migrate (apply pending migrations)" \
     "- MIX_ENV=test MIX_TEST_PARTITION=<suffix> mix ecto.drop, run alone," \
     "  asks the user to confirm dropping one test partition"
+}
+
+if [[ "$is_elixir" == 1 ]] && printf '%s\n' "$COMMAND" | grep -qE "$ECTO_RESET"; then
+  if partition_drop; then
+    emit_ask "elixir-phoenix: drop the test database for MIX_TEST_PARTITION=$PARTITION_SUFFIX in $PARTITION_DIR? config/test.exs names it with $PARTITION_DB_LINE. Any other worktree or session using the same suffix shares this database and loses it too. Allow only if this partition is yours."
+  fi
+  block_ecto_reset ""
 fi
 
 # Global: force-push (intentionally not gated on mix.exs).
@@ -203,24 +215,25 @@ fi
 # Invisible Unicode padding (U+00A0 et al) is intentionally out of scope: the
 # shell would treat ` mix` as a command named ` mix`, which does not
 # execute, so it is not an evasion path.
-if echo "$COMMAND" | grep -qE '(^[[:space:](]*|[;&|]+[[:space:]]*)git push[^;|&]*[[:space:]](--force|-f)([[:space:];&|)]|$)'; then
+FORCE_PUSH="${START}git push[^;|&]*[[:space:]](--force|-f)([[:space:];&|)]|$)"
+
+# block_force_push WHERE
+block_force_push() {
   emit_block \
-    "The user’s previous ‘git push --force’ / ‘git push -f’ was blocked by the elixir-phoenix plugin. Use ‘git push --force-with-lease’ which refuses to clobber unseen commits. Only the user should run an unguarded force-push (via ‘!’ prefix in their terminal). Do not retry." \
-    "BLOCKED: Force push detected — this rewrites remote history." \
+    "The user’s previous ‘git push --force’ / ‘git push -f’$1 was blocked by the elixir-phoenix plugin. Use ‘git push --force-with-lease’ which refuses to clobber unseen commits. Only the user should run an unguarded force-push (via ‘!’ prefix in their terminal). Do not retry." \
+    "BLOCKED: Force push detected$1 — this rewrites remote history." \
     "If intentional, run manually outside Codex." \
     "Safer alternative: git push --force-with-lease"
+}
+
+if printf '%s\n' "$COMMAND" | grep -qE "$FORCE_PUSH"; then
+  block_force_push ""
 fi
 
-[[ "$is_elixir" == 1 ]] || exit 0
+# The pattern kill and MIX_ENV=prod checks are Elixir-only. All four checks also
+# read any local script the command runs, so a denied step cannot hide in
+# `scripts/x.sh`.
 
-# Everything below is Elixir-only. Each pattern is checked against the command
-# and against the lines of any local script the command runs, so a denied step
-# cannot hide in `scripts/x.sh`.
-#
-# START is the anchor from the ANCHOR NOTE above: start of a line (after
-# whitespace or subshell parens) or a shell separator. A quoted mention such
-# as `echo "pkill -f beam"` therefore never matches.
-START='(^[[:space:](]*|[;&|]+[[:space:]]*)'
 RUNNER='(sudo[[:space:]]+)?([^[:space:];&|()]*/)?'
 
 # Pattern kills of BEAM processes. pkill/killall (and kill fed by pgrep) match
@@ -298,12 +311,6 @@ prod_violation() {
   done
 }
 
-# kill_violation: reads shell text on stdin and prints LINE:TEXT for the first
-# line with a BEAM pattern kill.
-kill_violation() {
-  grep -m 1 -nIiE -e "$KILL_PATTERN" -e "$KILL_PGREP" -e "$PGREP_XARGS"
-}
-
 # block_beam_kill WHERE: WHERE is empty or names the script and line.
 block_beam_kill() {
   emit_block \
@@ -340,20 +347,37 @@ step_text() {
   fi
 }
 
-if [[ $COMMAND == *kill* || $COMMAND == *pgrep* ]] &&
+if [[ "$is_elixir" == 1 && ($COMMAND == *kill* || $COMMAND == *pgrep*) ]] &&
   printf '%s\n' "$COMMAND" | grep -qiE -e "$KILL_PATTERN" -e "$KILL_PGREP" -e "$PGREP_XARGS"; then
   block_beam_kill ""
 fi
 
-if [[ $COMMAND == *MIX_ENV=prod* ]]; then
+if [[ "$is_elixir" == 1 && $COMMAND == *MIX_ENV=prod* ]]; then
   hit=$(printf '%s\n' "$JOINED" | prod_violation)
   [[ -n "$hit" ]] && block_prod_step "$(step_text "${hit#*:}")" ""
 fi
 
-# block_script_hit PATH KILL_HIT PROD_HIT: denies when either hit is not empty.
-block_script_hit() {
-  [[ -n "$2" ]] && block_beam_kill " in $1, line ${2%%:*}"
-  [[ -n "$3" ]] && block_prod_step "$(step_text "${3#*:}")" " in $1, line ${3%%:*}"
+# script_text: the script being checked, as written or with its lines joined.
+script_text() {
+  if [[ $form == joined ]]; then
+    printf '%s\n' "$text"
+  else
+    cat "$file"
+  fi
+}
+
+# scan_script PATH [defer]: denies when the script holds a denied step.
+scan_script() {
+  local hit
+  hit=$(script_text | grep -m 1 -nIE "$FORCE_PUSH")
+  [[ -n "$hit" ]] && block_force_push " in $1, line ${hit%%:*}"
+  [[ "$is_elixir" == 1 ]] || return 0
+  hit=$(script_text | grep -m 1 -nIE "$ECTO_RESET")
+  [[ -n "$hit" ]] && block_ecto_reset " in $1, line ${hit%%:*}"
+  hit=$(script_text | grep -m 1 -nIiE -e "$KILL_PATTERN" -e "$KILL_PGREP" -e "$PGREP_XARGS")
+  [[ -n "$hit" ]] && block_beam_kill " in $1, line ${hit%%:*}"
+  hit=$(script_text | prod_violation "${2:-}")
+  [[ -n "$hit" ]] && block_prod_step "$(step_text "${hit#*:}")" " in $1, line ${hit%%:*}"
 }
 
 # Scripts: a file that does not exist or cannot be read is skipped (fail
@@ -378,12 +402,10 @@ for form in written joined; do
     defer=''
     grep -qI '\\$' "$file" 2>/dev/null && defer=defer
     if [[ $form == written ]]; then
-      block_script_hit "$path" "$(kill_violation < "$file" 2>/dev/null)" \
-        "$(prod_violation "$defer" < "$file" 2>/dev/null)"
+      scan_script "$path" "$defer" 2>/dev/null
     elif [[ -n "$defer" ]]; then
       text=$(join_continued_lines < "$file")
-      block_script_hit "$path" "$(kill_violation <<< "$text")" \
-        "$(prod_violation <<< "$text")"
+      scan_script "$path" 2>/dev/null
     fi
   done <<< "$runs"
 done

@@ -299,7 +299,8 @@ change that ships without them loses that permanently. See
   `MIX_ENV=prod` with any task but the release build steps, `pkill`/`killall` naming a BEAM process)
   before execution. A lone `MIX_ENV=test MIX_TEST_PARTITION=<suffix> mix ecto.drop` gets `"ask"` instead
   when every test.exs `database:` reads the suffix and the mode isn't bypassPermissions/dontAsk. Also greps the local script a command runs (`bash x.sh`, `./x.sh`, `dir/x.sh`)
-  for the `MIX_ENV=prod` and pattern-kill denials, backslash-continued lines joined (`MIX_ENV=prod` steps are judged only in joined form), failing open on a missing or unreadable file
+  for all four denials (force push in every project, the rest with mix.exs), backslash-continued lines joined (`MIX_ENV=prod` steps are judged only in joined form),
+  failing open on a missing or unreadable file
 - `PreToolUse` (Bash, `"if": "Bash(*mix *)"`): `deps-audit-gate.sh` — judges every mix command that fetches deps
   (`deps.get/update/compile`, `igniter.install`, `mix do` chains, any mix.exs alias reaching them, e.g. `mix setup`; others exit silently).
   Blocks on bidi chars in `mix.lock` or a new unvetted `git:`/`github:`/`path:` dep (cleared by a `hex_vet.exs` pin from

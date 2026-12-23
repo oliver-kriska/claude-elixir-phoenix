@@ -28,7 +28,7 @@ No telemetry, and no network calls except a localhost Tidewave probe.
 pushes, `MIX_ENV=prod` tasks other than release build steps, and pattern kills
 of BEAM processes (`pkill -f beam`) are denied before they execute, with a
 safer alternative attached so Claude does not just retry. A local script the
-command runs is checked for the last two as well. One command asks instead of
+command runs is checked for all of these as well. One command asks instead of
 being denied: dropping a test partition's database (`MIX_ENV=test
 MIX_TEST_PARTITION=<suffix> mix ecto.drop`, alone) in a project where every
 `database:` in `config/test.exs` reads `MIX_TEST_PARTITION`. You confirm it in
@@ -161,7 +161,8 @@ repo with the plugin installed globally and it is inert — no directories
 created, no Phoenix Iron Laws injected, no banners.
 
 The single deliberate exception is the **force-push block**, which is dangerous
-in any repository and stays global.
+in any repository and stays global, including its check of the scripts a command
+runs.
 
 This gating (added in v2.10.1, issue #55) is what makes it safe to enable the
 plugin globally rather than per-project.
