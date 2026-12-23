@@ -109,7 +109,8 @@ The shell joins two lines at a trailing backslash, so `git push \` followed by
 `--force` on the next line is a force push. The patterns match line by line and
 missed it. The hook now checks the joined text as well as the original. Both
 are needed: in `GIT_SSH=x \` followed by `git push --force`, only the original
-has the push at the start of a line.
+has the push at the start of a line. A comment line that ends in a backslash
+does not continue, so it is left as it is.
 
 ### `MIX_ENV=prod`: build steps only
 
@@ -205,6 +206,12 @@ Comment lines and quoted mentions inside the script do not match, for the same
 anchor reason as on the command line. The `ecto.reset`/`ecto.drop` and
 force-push checks do not read scripts.
 
+A step split over lines with a trailing backslash is checked in its joined form
+too, and the message names the line where the step starts. Joining is slower
+than a plain `grep`, and a hook that times out lets the command run, so every
+script is checked as written before any is joined. Binaries and files without a
+trailing backslash are never joined.
+
 ### What it does not catch
 
 These are known gaps, not oversights. Each one would need the hook to track
@@ -220,8 +227,6 @@ every Bash call.
 - A PID looked up in one Bash call and killed in the next
   (`pid=$(pgrep -f beam)`, then `kill $pid`), and port-based kills
   (`lsof -ti :4000 | xargs kill`).
-- A step split over two lines with a trailing backslash inside a script file.
-  Only the command line itself is joined.
 - Script paths in quotes, after a `cd` in the same command, or with neither a
   `./` prefix nor a `.sh` suffix (`bin/dev`). Scripts called from a script are
   not read either.

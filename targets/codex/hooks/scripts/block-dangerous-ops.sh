@@ -31,19 +31,29 @@ COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // empty' 2>/dev/null)
 
 # The shell drops a backslash-newline and joins the lines, so a step split over
 # two lines matches no line-based pattern below. Check the joined text as well
-# as the original: a comment line does not continue, and a prefix such as
-# GIT_SSH=x before the break hides the step only in the joined form.
+# as the original: a prefix such as GIT_SSH=x before the break hides the step
+# only in the joined form.
+#
+# Reads shell text on stdin. A comment line does not continue. Blank lines after
+# a joined line replace the lines it took in, so line numbers in a script stay
+# right.
+COMMENT_LINE='^[[:space:]]*#'
 join_continued_lines() {
-  local line
+  local line joined=0
   while IFS= read -r line || [[ -n "$line" ]]; do
-    if [[ "$line" == *\\ ]]; then
+    if [[ "$line" == *\\ && ($joined -gt 0 || ! $line =~ $COMMENT_LINE) ]]; then
       printf '%s' "${line%\\}"
+      joined=$((joined + 1))
     else
       printf '%s\n' "$line"
+      while ((joined > 0)); do
+        printf '\n'
+        joined=$((joined - 1))
+      done
     fi
-  done <<< "$COMMAND"
+  done
 }
-[[ "$COMMAND" == *$'\\\n'* ]] && COMMAND+=$'\n'$(join_continued_lines)
+[[ "$COMMAND" == *$'\\\n'* ]] && COMMAND+=$'\n'$(join_continued_lines <<< "$COMMAND")
 
 proj="${CLAUDE_PROJECT_DIR:-$PWD}"
 is_elixir=0
@@ -272,6 +282,12 @@ prod_violation() {
   done
 }
 
+# kill_violation: reads shell text on stdin and prints LINE:TEXT for the first
+# line with a BEAM pattern kill.
+kill_violation() {
+  grep -m 1 -nIiE -e "$KILL_PATTERN" -e "$KILL_PGREP" -e "$PGREP_XARGS"
+}
+
 # block_beam_kill WHERE: WHERE is empty or names the script and line.
 block_beam_kill() {
   emit_block \
@@ -318,25 +334,40 @@ if [[ $COMMAND == *MIX_ENV=prod* ]]; then
   [[ -n "$hit" ]] && block_prod_step "$(step_text "${hit#*:}")" ""
 fi
 
+# block_script_hit PATH KILL_HIT PROD_HIT: denies when either hit is not empty.
+block_script_hit() {
+  [[ -n "$2" ]] && block_beam_kill " in $1, line ${2%%:*}"
+  [[ -n "$3" ]] && block_prod_step "$(step_text "${3#*:}")" " in $1, line ${3%%:*}"
+}
+
 # Scripts: a file that does not exist or cannot be read is skipped (fail
-# open). Relative paths resolve against the hook input cwd.
+# open). Relative paths resolve against the hook input cwd. Every script is
+# checked as written before any is checked with its continued lines joined:
+# joining is slower, and a hook timeout lets the command run. `grep -I` keeps
+# binaries (`./tool`) out of the join.
 runs=$(printf '%s\n' "$COMMAND" | grep -oE "$SCRIPT_RUN")
 [[ -n "$runs" ]] || exit 0
 cwd=$(echo "$INPUT" | jq -r '.cwd // empty' 2>/dev/null)
 [[ -n "$cwd" ]] || cwd=$proj
 
-while IFS= read -r run; do
-  path=${run##*[[:space:]]}
-  path=${path##*[;&|(]}
-  case "$path" in
-    /*) file=$path ;;
-    *) file="$cwd/$path" ;;
-  esac
-  [[ -f "$file" && -r "$file" ]] || continue
-  hit=$(grep -m 1 -nIiE -e "$KILL_PATTERN" -e "$KILL_PGREP" -e "$PGREP_XARGS" "$file" 2>/dev/null)
-  [[ -n "$hit" ]] && block_beam_kill " in $path, line ${hit%%:*}"
-  hit=$(prod_violation < "$file" 2>/dev/null)
-  [[ -n "$hit" ]] && block_prod_step "$(step_text "${hit#*:}")" " in $path, line ${hit%%:*}"
-done <<< "$runs"
+for form in written joined; do
+  while IFS= read -r run; do
+    path=${run##*[[:space:]]}
+    path=${path##*[;&|(]}
+    case "$path" in
+      /*) file=$path ;;
+      *) file="$cwd/$path" ;;
+    esac
+    [[ -f "$file" && -r "$file" ]] || continue
+    if [[ $form == written ]]; then
+      block_script_hit "$path" "$(kill_violation < "$file" 2>/dev/null)" \
+        "$(prod_violation < "$file" 2>/dev/null)"
+    elif grep -qI '\\$' "$file" 2>/dev/null; then
+      text=$(join_continued_lines < "$file")
+      block_script_hit "$path" "$(kill_violation <<< "$text")" \
+        "$(prod_violation <<< "$text")"
+    fi
+  done <<< "$runs"
+done
 
 exit 0

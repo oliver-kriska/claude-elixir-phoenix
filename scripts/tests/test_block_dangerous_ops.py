@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -304,6 +305,65 @@ def test_safe_steps_split_by_a_line_continuation_are_allowed(
     project: Path, command: str
 ) -> None:
     assert _decision(command, project) is None, command
+
+
+@pytest.mark.parametrize(
+    ("lines", "denied", "line"),
+    [
+        (["MIX_ENV=prod \\", "  mix ecto.migrate"], "MIX_ENV=prod", 3),
+        (["MIX_ENV=prod mix ecto.mi\\", "grate"], "MIX_ENV=prod", 3),
+        (["pkill \\", "  -f \\", "  beam"], "pattern kill", 3),
+        (
+            ["mix test \\", "  --cover \\", "  --slowest 5", "pkill \\", "  -f beam"],
+            "pattern kill",
+            6,
+        ),
+        # A comment line does not continue, so the next line still runs.
+        (["# stop the server \\", "pkill -f beam"], "pattern kill", 4),
+        (["# stop the server \\", "pkill \\", "  -f beam"], "pattern kill", 4),
+    ],
+)
+def test_script_step_split_by_a_line_continuation_is_denied(
+    project: Path, lines: list[str], denied: str, line: int
+) -> None:
+    _script(project, *lines)
+    output = _decision("bash scripts/smoke.sh", project)
+    assert output is not None, lines
+    first_line = output["permissionDecisionReason"].splitlines()[0]
+    assert first_line.startswith(f"BLOCKED: {denied}")
+    assert first_line.endswith(f" in scripts/smoke.sh, line {line}.")
+
+
+def test_safe_script_steps_split_by_a_line_continuation_are_allowed(
+    project: Path,
+) -> None:
+    _script(
+        project,
+        "MIX_ENV=prod \\",
+        "  mix release --overwrite",
+        "MIX_ENV=test \\",
+        "  mix ecto.migrate",
+        "pkill \\",
+        "  -f webpack",
+        "# MIX_ENV=prod \\",
+        "#   mix ecto.migrate",
+    )
+    assert _decision("bash scripts/smoke.sh", project) is None
+
+
+def test_many_continued_lines_stay_inside_the_hook_timeout(project: Path) -> None:
+    # Claude Code runs the command when the hook passes its 10s timeout.
+    body = "a\\\n" * 85_000 + "z\npkill \\\n  -f beam"
+    _script(project, body)
+    for command in ("bash scripts/smoke.sh", body):
+        start = time.monotonic()
+        assert _decision(command, project) is not None
+        assert time.monotonic() - start < 5
+
+
+def test_binary_file_with_a_continuation_is_allowed(project: Path) -> None:
+    (project / "tool").write_bytes(b"\x00\x01pkill \\\n -f beam\n")
+    assert _decision("./tool", project) is None
 
 
 def test_shell_regression_suite_passes() -> None:
