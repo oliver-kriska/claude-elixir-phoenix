@@ -305,7 +305,8 @@ change that ships without them loses that permanently. See
   Blocks on bidi chars in `mix.lock` or a new unvetted `git:`/`github:`/`path:` dep (cleared by a `hex_vet.exs` pin from
   `/phx:deps-vet`); the lock-SHA cache never skips the new-dep rule; `deps.update` of a branch-pinned git dep is allowed
   with an `additionalContext` review note. `PHX_SKIP_DEPS_AUDIT` is read from Claude Code's env only. Scans the command
-  one word at a time: a timeout lets the command through, so never cut matches off the whole command in a loop. Tested by
+  one word at a time: a timeout lets the command through, so never cut matches off the whole command in a loop. It and `block-dangerous-ops.sh` join
+  backslash-continued lines first. Tested by
   `lab/deps-audit/smoke-test/gate-test.sh`, run in CI via `scripts/tests/test_deps_audit_gate.py`
 - `PreToolUse` (Edit|Write|NotebookEdit): `freeze-gate.sh` — enforces `/phx:freeze` edit-scope locks (sentinel-backed read-only/dir-scoped locks)
 - `PostToolUse` (Edit): Auto `mix format --check-formatted`, **programmatic Iron Law verification**,

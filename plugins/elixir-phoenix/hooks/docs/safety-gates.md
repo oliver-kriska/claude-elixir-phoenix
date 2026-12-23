@@ -103,6 +103,14 @@ Invisible Unicode padding (U+00A0 and friends) is intentionally out of scope:
 the shell would treat the padded word as a command name that does not exist, so
 it is not an execution path.
 
+### Line continuations
+
+The shell joins two lines at a trailing backslash, so `git push \` followed by
+`--force` on the next line is a force push. The patterns match line by line and
+missed it. The hook now checks the joined text as well as the original. Both
+are needed: in `GIT_SSH=x \` followed by `git push --force`, only the original
+has the push at the start of a line.
+
 ### `MIX_ENV=prod`: build steps only
 
 Until 2026-10-14 the hook denied every `MIX_ENV=prod … mix …` command, while
@@ -212,6 +220,8 @@ every Bash call.
 - A PID looked up in one Bash call and killed in the next
   (`pid=$(pgrep -f beam)`, then `kill $pid`), and port-based kills
   (`lsof -ti :4000 | xargs kill`).
+- A step split over two lines with a trailing backslash inside a script file.
+  Only the command line itself is joined.
 - Script paths in quotes, after a `cd` in the same command, or with neither a
   `./` prefix nor a `.sh` suffix (`bin/dev`). Scripts called from a script are
   not read either.
@@ -306,6 +316,9 @@ is quadratic in bash: a 64 KB heredoc took about 3s, and 16 KB that repeated
 `mix deps.update` took over 12s (#184). It now visits each word once, so the
 time grows with the length of the command. Fixture 30 in
 `lab/deps-audit/smoke-test/gate-test.sh` fails if a long command passes 5s.
+
+Lines that end in a backslash are joined before the scan, as the shell does, so
+`mix \` followed by `deps.get` on the next line is gated.
 
 ### Branch-pinned git deps
 

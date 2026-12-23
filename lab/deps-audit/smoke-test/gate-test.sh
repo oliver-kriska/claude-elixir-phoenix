@@ -443,6 +443,27 @@ fixture_31_task_boundaries() {
   rm -rf "$d"
 }
 
+# ───── Fixture 32: line_continuations ─────
+# The shell joins lines at a backslash-newline, so a fetch split over two lines
+# is still a fetch.
+fixture_32_line_continuations() {
+  local d c nl=$'\\\n'
+  d=$(make_rule5_dir "32_cont" '      {:my_dep, github: "org/repo"}' "$LEDGER_NO_POLICY")
+  for c in "mix ${nl}  deps.get" "mix deps.${nl}get" "mix do ${nl}  deps.get, ${nl}  compile" \
+    "# note${nl}mix deps.get" "# run mix ${nl}mix deps.get" "mix deps.get \\"; do
+    run_gate "$d" "$c"
+    assert_gate "32_blocks_${c//[^a-z.]/_}" 2 'BLOCKED'
+  done
+  run_gate "$d" "mix test ${nl}  --trace"
+  assert_gate "32_other_task_silent" 0 '^$'
+  refute_gate "32_other_task_silent_no_output" '.'
+  rm -rf "$d"
+  d=$(make_rule5_dir "32_igniter" '' "$LEDGER_NO_POLICY")
+  run_gate "$d" "mix igniter.install ${nl}  evil@github:org/evil"
+  assert_gate "32_igniter_pin_on_next_line" 2 '/phx:deps-vet evil github:org/evil'
+  rm -rf "$d"
+}
+
 main() {
   echo "Gate smoke tests (deps-audit-gate.sh):"
   fixture_15_commented_policy
@@ -462,6 +483,7 @@ main() {
   fixture_29_mix_do_and_spaced_tuple
   fixture_30_long_commands_stay_fast
   fixture_31_task_boundaries
+  fixture_32_line_continuations
   echo
   echo "gate-test: ${gate_pass} pass, ${gate_fail} fail"
   [ "$gate_fail" -eq 0 ]

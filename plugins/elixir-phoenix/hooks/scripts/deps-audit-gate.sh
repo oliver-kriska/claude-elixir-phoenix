@@ -107,6 +107,24 @@ note_task() {
   esac
 }
 
+# The shell drops a backslash-newline and joins the lines, even inside a word.
+# A comment line does not continue, so a mix that opens the next line stays a
+# word of its own.
+join_continued_lines() {
+  local line continued=false
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    $continued && [[ "$line" == mix* ]] && printf ' '
+    if [[ "$line" == *\\ ]]; then
+      printf '%s' "${line%\\}"
+      continued=true
+    else
+      printf '%s\n' "$line"
+      continued=false
+    fi
+  done <<< "$COMMAND"
+}
+[[ "$COMMAND" == *$'\\\n'* ]] && COMMAND=$(join_continued_lines)
+
 re_arg='^[^;&|]*'
 
 # Append a word to the arguments of every open task. Arguments run to the next
@@ -139,7 +157,9 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     task=""
     if $after_mix; then
       after_mix=false
-      [[ $word =~ $re_name ]] && task=${BASH_REMATCH[0]}
+      # In mix mix deps.get the second mix may start a command of its own: the
+      # first can end a comment line whose backslash does not continue it.
+      [[ "$word" != "mix" && $word =~ $re_name ]] && task=${BASH_REMATCH[0]}
     fi
     # A task still open takes the whole word, before it is read as a task name.
     if $in_update || $in_igniter || $in_do; then

@@ -29,6 +29,22 @@ TOOL=$(echo "$INPUT" | jq -r '.tool_name // empty' 2>/dev/null)
 COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // empty' 2>/dev/null)
 [[ -n "$COMMAND" ]] || exit 0
 
+# The shell drops a backslash-newline and joins the lines, so a step split over
+# two lines matches no line-based pattern below. Check the joined text as well
+# as the original: a comment line does not continue, and a prefix such as
+# GIT_SSH=x before the break hides the step only in the joined form.
+join_continued_lines() {
+  local line
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    if [[ "$line" == *\\ ]]; then
+      printf '%s' "${line%\\}"
+    else
+      printf '%s\n' "$line"
+    fi
+  done <<< "$COMMAND"
+}
+[[ "$COMMAND" == *$'\\\n'* ]] && COMMAND+=$'\n'$(join_continued_lines)
+
 proj="${CLAUDE_PROJECT_DIR:-$PWD}"
 is_elixir=0
 [ -f "$proj/mix.exs" ] && is_elixir=1

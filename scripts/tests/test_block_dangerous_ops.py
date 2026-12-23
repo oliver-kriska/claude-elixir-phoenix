@@ -275,6 +275,37 @@ def test_new_checks_are_gated_on_mix_exs(tmp_path: Path, command: str) -> None:
     assert _decision(command, tmp_path) is None
 
 
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git push \\\n  --force",
+        "GIT_SSH=x \\\ngit push --force",
+        "mix \\\n  ecto.reset",
+        "MIX_ENV=prod \\\n  mix ecto.migrate",
+        "pkill \\\n  -f beam",
+    ],
+)
+def test_steps_split_by_a_line_continuation_are_denied(
+    project: Path, command: str
+) -> None:
+    assert _decision(command, project) is not None, command
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "git push \\\n  --force-with-lease",
+        "git push \\\n  origin main",
+        "mix \\\n  ecto.migrate",
+        "MIX_ENV=prod \\\n  mix release",
+    ],
+)
+def test_safe_steps_split_by_a_line_continuation_are_allowed(
+    project: Path, command: str
+) -> None:
+    assert _decision(command, project) is None, command
+
+
 def test_shell_regression_suite_passes() -> None:
     result = subprocess.run(
         ["bash", str(SHELL_SUITE)], text=True, capture_output=True, check=False
