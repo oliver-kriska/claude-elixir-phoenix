@@ -13,6 +13,10 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+## [3.3.7] - 2026-12-23
+
+### Fixed
+
 - The dangerous-command hook no longer blocks release builds split over lines
   with a trailing backslash, such as `MIX_ENV=prod mix \` followed by `release`,
   or `mix deps.get \` followed by `--only prod`.
