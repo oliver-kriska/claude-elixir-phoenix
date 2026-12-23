@@ -112,6 +112,12 @@ are needed: in `GIT_SSH=x \` followed by `git push --force`, only the original
 has the push at the start of a line. A comment line that ends in a backslash
 does not continue, so it is left as it is.
 
+`MIX_ENV=prod` steps are the exception: they are judged only in the joined text.
+On its own, the first line of `MIX_ENV=prod mix \` followed by `release` looks
+like a mix call with no task, and up to v3.3.6 the hook blocked that build. To
+keep the original's protection, a line that itself starts with `MIX_ENV=prod`
+begins a new line in the joined text, so `sudo \` before it cannot hide it.
+
 ### `MIX_ENV=prod`: build steps only
 
 Until 2026-10-14 the hook denied every `MIX_ENV=prod … mix …` command, while
@@ -209,7 +215,8 @@ force-push checks do not read scripts.
 A step split over lines with a trailing backslash is checked in its joined form
 too, and the message names the line where the step starts. Joining is slower
 than a plain `grep`, and a hook that times out lets the command run, so every
-script is checked as written before any is joined. Binaries and files without a
+script is checked as written before any is joined. That first check leaves a
+`MIX_ENV=prod` step that ends in a backslash to the joined one. Binaries and files without a
 trailing backslash are never joined.
 
 ### What it does not catch

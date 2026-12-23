@@ -351,6 +351,50 @@ def test_safe_script_steps_split_by_a_line_continuation_are_allowed(
     assert _decision("bash scripts/smoke.sh", project) is None
 
 
+SPLIT_PROD_BUILDS = [
+    "MIX_ENV=prod mix \\\n  release",
+    "MIX_ENV=prod mix rel\\\nease",
+    "MIX_ENV=prod mix deps.get \\\n  --only prod",
+    "MIX_ENV=prod mix deps.get \\\n  --only \\\n  prod",
+    "MIX_ENV=prod mix do compile, \\\n  release",
+    "FOO=1 \\\nMIX_ENV=prod mix \\\n  release",
+]
+
+
+@pytest.mark.parametrize("step", SPLIT_PROD_BUILDS)
+def test_split_prod_build_steps_are_allowed(project: Path, step: str) -> None:
+    assert _decision(step, project) is None
+    _script(project, step)
+    assert _decision("bash scripts/smoke.sh", project) is None
+
+
+SPLIT_PROD_DENIED = [
+    ("MIX_ENV=prod mix \\\n  ecto.migrate", 3),
+    ("MIX_ENV=prod mix ecto.migrate \\\n  --quiet", 3),
+    ("MIX_ENV=prod mix deps.get \\\n  --force", 3),
+    ("MIX_ENV=prod mix do compile, \\\n  ecto.migrate", 3),
+    # An escaped separator is an argument, not a continued line.
+    ("MIX_ENV=prod mix ecto.migrate \\;", 3),
+    ("mix test \\\n  --cover\nMIX_ENV=prod mix ecto.migrate \\;", 5),
+    # The text before the break must not hide a step that starts its own line.
+    ("sudo \\\nMIX_ENV=prod mix \\\n  ecto.migrate", 4),
+    ("true # build \\\nMIX_ENV=prod mix \\\n  ecto.migrate", 4),
+    ("mix \\\n  test \\\nMIX_ENV=prod mix run", 5),
+]
+
+
+@pytest.mark.parametrize(("step", "line"), SPLIT_PROD_DENIED)
+def test_split_prod_steps_outside_the_allowlist_are_denied(
+    project: Path, step: str, line: int
+) -> None:
+    assert _decision(step, project) is not None
+    _script(project, step)
+    output = _decision("bash scripts/smoke.sh", project)
+    assert output is not None
+    first_line = output["permissionDecisionReason"].splitlines()[0]
+    assert first_line.endswith(f" in scripts/smoke.sh, line {line}.")
+
+
 def test_many_continued_lines_stay_inside_the_hook_timeout(project: Path) -> None:
     # Claude Code runs the command when the hook passes its 10s timeout.
     body = "a\\\n" * 85_000 + "z\npkill \\\n  -f beam"

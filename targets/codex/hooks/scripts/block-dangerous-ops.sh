@@ -36,11 +36,21 @@ COMMAND=$(echo "$INPUT" | jq -r '.tool_input.command // empty' 2>/dev/null)
 #
 # Reads shell text on stdin. A comment line does not continue. Blank lines after
 # a joined line replace the lines it took in, so line numbers in a script stay
-# right.
+# right. A line that itself starts a MIX_ENV=prod step begins a new line: text
+# before the break (`sudo \`, a trailing comment) must not hide the step from the
+# start-of-line anchor.
+ASSIGNS='(env[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*'
 COMMENT_LINE='^[[:space:]]*#'
+PROD_LINE="^[[:space:](]*${ASSIGNS}MIX_ENV=prod"
 join_continued_lines() {
   local line joined=0
   while IFS= read -r line || [[ -n "$line" ]]; do
+    if [[ $joined -gt 0 && "$line" == *MIX_ENV=prod* && $line =~ $PROD_LINE ]]; then
+      while ((joined > 0)); do
+        printf '\n'
+        joined=$((joined - 1))
+      done
+    fi
     if [[ "$line" == *\\ && ($joined -gt 0 || ! $line =~ $COMMENT_LINE) ]]; then
       printf '%s' "${line%\\}"
       joined=$((joined + 1))
@@ -53,7 +63,11 @@ join_continued_lines() {
     fi
   done
 }
-[[ "$COMMAND" == *$'\\\n'* ]] && COMMAND+=$'\n'$(join_continued_lines <<< "$COMMAND")
+JOINED=$COMMAND
+if [[ "$COMMAND" == *$'\\\n'* ]]; then
+  JOINED=$(join_continued_lines <<< "$COMMAND")
+  COMMAND+=$'\n'$JOINED
+fi
 
 proj="${CLAUDE_PROJECT_DIR:-$PWD}"
 is_elixir=0
@@ -207,7 +221,6 @@ fi
 # whitespace or subshell parens) or a shell separator. A quoted mention such
 # as `echo "pkill -f beam"` therefore never matches.
 START='(^[[:space:](]*|[;&|]+[[:space:]]*)'
-ASSIGNS='(env[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*'
 RUNNER='(sudo[[:space:]]+)?([^[:space:];&|()]*/)?'
 
 # Pattern kills of BEAM processes. pkill/killall (and kill fed by pgrep) match
@@ -270,11 +283,14 @@ prod_step_allowed() {
   prod_task_allowed "$rest"
 }
 
-# prod_violation: reads shell text on stdin and prints LINE:SEGMENT for the
-# first MIX_ENV=prod step that is not allowed.
+# prod_violation [defer]: reads shell text on stdin and prints LINE:SEGMENT for
+# the first MIX_ENV=prod step that is not allowed. With `defer`, a step ending in
+# a backslash is left to the joined text: `MIX_ENV=prod mix \` may go on with
+# `release`. Pass it only when the joined text is checked too.
 prod_violation() {
   local hit
   grep -nIoE "$PROD_STEP" | while IFS= read -r hit; do
+    [[ "${1:-}" == defer && "$hit" == *\\ ]] && continue
     if ! prod_step_allowed "${hit#*:}"; then
       printf '%s\n' "$hit"
       break
@@ -330,7 +346,7 @@ if [[ $COMMAND == *kill* || $COMMAND == *pgrep* ]] &&
 fi
 
 if [[ $COMMAND == *MIX_ENV=prod* ]]; then
-  hit=$(printf '%s\n' "$COMMAND" | prod_violation)
+  hit=$(printf '%s\n' "$JOINED" | prod_violation)
   [[ -n "$hit" ]] && block_prod_step "$(step_text "${hit#*:}")" ""
 fi
 
@@ -359,10 +375,12 @@ for form in written joined; do
       *) file="$cwd/$path" ;;
     esac
     [[ -f "$file" && -r "$file" ]] || continue
+    defer=''
+    grep -qI '\\$' "$file" 2>/dev/null && defer=defer
     if [[ $form == written ]]; then
       block_script_hit "$path" "$(kill_violation < "$file" 2>/dev/null)" \
-        "$(prod_violation < "$file" 2>/dev/null)"
-    elif grep -qI '\\$' "$file" 2>/dev/null; then
+        "$(prod_violation "$defer" < "$file" 2>/dev/null)"
+    elif [[ -n "$defer" ]]; then
       text=$(join_continued_lines < "$file")
       block_script_hit "$path" "$(kill_violation <<< "$text")" \
         "$(prod_violation <<< "$text")"
