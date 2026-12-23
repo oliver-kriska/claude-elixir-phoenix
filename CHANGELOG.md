@@ -13,6 +13,10 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+## [3.3.8] - 2026-12-23
+
+### Fixed
+
 - The dangerous-command hook now also checks the scripts a command runs for
   `mix ecto.reset`, `mix ecto.drop` and force pushes. Before, only
   `MIX_ENV=prod` steps and BEAM pattern kills were caught there. The force-push
